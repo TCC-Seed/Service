@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -46,6 +47,28 @@ public class AuthController {
     return ResponseEntity.ok()
         .header(HttpHeaders.SET_COOKIE, cookie.toString())
         .body(result.usuario());
+  }
+
+  @Operation(
+      summary = "Encerrar a sessão",
+      description =
+          "Rota pública e idempotente: apaga o cookie seed_cookie do navegador, com ou sem sessão "
+              + "ativa. O JWT não é revogado no servidor; uma cópia do token vale até expirar.")
+  @ApiResponse(responseCode = "204", description = "Cookie de sessão apagado.", content = @Content)
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout() {
+    ResponseCookie cookie =
+        ResponseCookie.from(JwtAuthenticationFilter.COOKIE_NAME, "")
+            .httpOnly(true)
+            .secure(true)
+            .sameSite("Lax")
+            .path("/")
+            .maxAge(0)
+            .build();
+    return ResponseEntity.noContent()
+        .header(HttpHeaders.SET_COOKIE, cookie.toString())
+        .cacheControl(CacheControl.noStore())
+        .build();
   }
 
   @Operation(
