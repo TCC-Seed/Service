@@ -49,6 +49,16 @@ class AuthOpenApiTest {
     @Autowired JsonMapper mapper;
 
     @Test
+    void csrfCookieSaiLegivelPeloFrontESomenteEmHttps() throws Exception {
+        var csrfCookie = mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("XSRF-TOKEN");
+        assertNotNull(csrfCookie);
+        assertFalse(csrfCookie.isHttpOnly());
+        assertTrue(csrfCookie.getSecure());
+    }
+
+    @Test
     void csrfCookieSaiEmGetExistenteEProtegePost() throws Exception {
         var csrfResponse = mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
