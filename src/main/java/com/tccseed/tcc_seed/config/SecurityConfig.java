@@ -32,7 +32,7 @@ public class SecurityConfig {
   public SecurityFilterChain securityFilterChain(
       HttpSecurity http, JwtService jwtService, UsuarioRepository usuarioRepository)
       throws Exception {
-    CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
+    CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
     csrfTokenRepository.setCookieCustomizer(
         cookie -> cookie.secure(true).sameSite("Lax").path("/"));
     CsrfTokenRequestHandler csrfTokenRequestHandler =
@@ -63,7 +63,7 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**")
+                auth.requestMatchers("/error", "/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**")
                     .permitAll()
                     .requestMatchers("/auth/**")
                     .permitAll()

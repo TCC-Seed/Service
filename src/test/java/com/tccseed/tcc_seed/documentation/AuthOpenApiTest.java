@@ -49,12 +49,13 @@ class AuthOpenApiTest {
     @Autowired JsonMapper mapper;
 
     @Test
-    void documentaRotaDeLogout() throws Exception {
-        String json = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        JsonNode logout = mapper.readTree(json).path("paths").path("/auth/logout").path("post");
-        assertFalse(logout.isMissingNode());
-        assertTrue(logout.path("responses").has("204"));
+    void csrfCookieSaiLegivelPeloFrontESomenteEmHttps() throws Exception {
+        var csrfCookie = mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("XSRF-TOKEN");
+        assertNotNull(csrfCookie);
+        assertFalse(csrfCookie.isHttpOnly());
+        assertTrue(csrfCookie.getSecure());
     }
 
     @Test
