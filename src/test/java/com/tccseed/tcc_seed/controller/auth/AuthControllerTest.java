@@ -7,6 +7,7 @@ import com.tccseed.tcc_seed.exception.ApiExceptionHandler;
 import com.tccseed.tcc_seed.service.auth.AuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import jakarta.servlet.http.Cookie;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -36,6 +37,27 @@ class AuthControllerTest {
                 .andExpect(status().isOk()).andExpect(cookie().value("seed_cookie", "jwt"))
                 .andExpect(cookie().httpOnly("seed_cookie", true))
                 .andExpect(jsonPath("$.username").value("joao"));
+    }
+
+    @Test
+    void logoutApagaOCookieDeSessaoComOsMesmosAtributosDoLogin() throws Exception {
+        mvc.perform(post("/auth/logout").cookie(new Cookie("seed_cookie", "jwt")))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().value("seed_cookie", ""))
+                .andExpect(cookie().maxAge("seed_cookie", 0))
+                .andExpect(cookie().httpOnly("seed_cookie", true))
+                .andExpect(cookie().secure("seed_cookie", true))
+                .andExpect(cookie().sameSite("seed_cookie", "Lax"))
+                .andExpect(cookie().path("seed_cookie", "/"))
+                .andExpect(header().string("Cache-Control", "no-store"));
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    void logoutSemCookieTambemResponde204() throws Exception {
+        mvc.perform(post("/auth/logout"))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("seed_cookie", 0));
     }
 
     @Test
