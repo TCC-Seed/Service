@@ -36,18 +36,21 @@ INSERT INTO evento_ies (id_ies, id_evento) VALUES
 ON CONFLICT DO NOTHING;
 
 -- Os usuários de 1 a 5 são estudantes; de 6 a 10, funcionários.
--- A senha dos usuários de demonstração é "password" (hash BCrypt).
-INSERT INTO usuario (id, email, username, senha, tipo, token) VALUES
-    (1, 'ana.silva@example.com', 'ana.silva', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000001'),
-    (2, 'bruno.souza@example.com', 'bruno.souza', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000002'),
-    (3, 'carla.lima@example.com', 'carla.lima', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000003'),
-    (4, 'diego.alves@example.com', 'diego.alves', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000004'),
-    (5, 'elisa.moura@example.com', 'elisa.moura', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000005'),
-    (6, 'fabio.rocha@example.com', 'fabio.rocha', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000006'),
-    (7, 'giovana.reis@example.com', 'giovana.reis', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000007'),
-    (8, 'heitor.costa@example.com', 'heitor.costa', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000008'),
-    (9, 'isabela.ferraz@example.com', 'isabela.ferraz', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000009'),
-    (10, 'joao.pires@example.com', 'joao.pires', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000010')
+-- A senha dos usuários de demonstração é "password" (hash Argon2id).
+-- As contas de demonstração não registram aceite de aviso de privacidade.
+INSERT INTO usuario
+    (id, email, username, senha, tipo, token, aceite_privacidade_em, versao_aviso_privacidade)
+VALUES
+    (1, 'ana.silva@example.com', 'ana.silva', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000001', NULL, NULL),
+    (2, 'bruno.souza@example.com', 'bruno.souza', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000002', NULL, NULL),
+    (3, 'carla.lima@example.com', 'carla.lima', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000003', NULL, NULL),
+    (4, 'diego.alves@example.com', 'diego.alves', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000004', NULL, NULL),
+    (5, 'elisa.moura@example.com', 'elisa.moura', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'estudante', '10000000-0000-4000-8000-000000000005', NULL, NULL),
+    (6, 'fabio.rocha@example.com', 'fabio.rocha', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000006', NULL, NULL),
+    (7, 'giovana.reis@example.com', 'giovana.reis', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000007', NULL, NULL),
+    (8, 'heitor.costa@example.com', 'heitor.costa', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000008', NULL, NULL),
+    (9, 'isabela.ferraz@example.com', 'isabela.ferraz', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000009', NULL, NULL),
+    (10, 'joao.pires@example.com', 'joao.pires', '$argon2id$v=19$m=16384,t=2,p=1$qqO88LwrUA3w4/GcylTS0A$dcQ5CG7xay6CPXwX4u2qg7MrrMKsrPLMz4r14NDGXiw', 'funcionario', '20000000-0000-4000-8000-000000000010', NULL, NULL)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO estudante (id, nome, matricula, nascimento, genero, pais_origem, id_ies) VALUES

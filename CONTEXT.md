@@ -24,6 +24,10 @@ _Evitar_: tipo de conta, role
 Categoria de autorização associada ao tipo de usuário: estudante ou funcionário.
 _Evitar_: papel, tipo de usuário
 
+**Link de redefinição de senha**:
+Link temporário e de uso único enviado ao e-mail do usuário para que ele escolha uma nova senha. A posse do link autoriza a redefinição e invalida as sessões anteriores.
+_Evitar_: link de recuperação, token de senha
+
 ## Instituições e vínculos
 
 **IES**:

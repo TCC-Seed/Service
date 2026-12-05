@@ -9,7 +9,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.tccseed.tcc_seed.controller.formulariobase.dto.FormularioBaseRequest;
-import com.tccseed.tcc_seed.controller.formulariobase.dto.FormularioBaseEstudanteResponse;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.FormularioBase;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
@@ -33,7 +32,7 @@ class FormularioBaseEstudanteServiceTest {
   @Mock private EstudanteRepository estudanteRepository;
   @Mock private FormularioBaseRepository formularioRepository;
   @Mock private FormularioBaseConsultaService consultaService;
-  @Mock private FormularioBaseResponseMapper mapper;
+  private final FormularioBaseResponseMapper mapper = new FormularioBaseResponseMapper();
   private FormularioBaseEstudanteService service;
 
   @BeforeEach
@@ -73,9 +72,6 @@ class FormularioBaseEstudanteServiceTest {
     when(estudanteRepository.findByToken(TOKEN)).thenReturn(Optional.of(estudante));
     when(formularioRepository.save(any(FormularioBase.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
-    when(mapper.estudanteDetalhe(any(FormularioBase.class)))
-        .thenReturn(new FormularioBaseEstudanteResponse(1L, LocalDate.now(), "nota"));
-
     service.criar(TOKEN, request());
 
     ArgumentCaptor<FormularioBase> captor = ArgumentCaptor.forClass(FormularioBase.class);

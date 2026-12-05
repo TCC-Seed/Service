@@ -30,7 +30,10 @@ public class SecurityConfig {
 
   @Bean
   public SecurityFilterChain securityFilterChain(
-      HttpSecurity http, JwtService jwtService, UsuarioRepository usuarioRepository)
+      HttpSecurity http,
+      JwtService jwtService,
+      UsuarioRepository usuarioRepository,
+      org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource)
       throws Exception {
     CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
     csrfTokenRepository.setCookieCustomizer(
@@ -47,18 +50,28 @@ public class SecurityConfig {
           }
         };
 
-    http.csrf(
+    http.cors(cors -> cors.configurationSource(corsConfigurationSource))
+        .csrf(
             csrf ->
                 csrf.csrfTokenRepository(csrfTokenRepository)
                     .csrfTokenRequestHandler(csrfTokenRequestHandler)
                     .ignoringRequestMatchers(
-                        "/auth/**",
+                        "/auth/login",
+                        "/auth/logout",
+                        "/auth/forgot-password",
+                        "/auth/reset-password",
                         "/publicacoes/**",
                         "/eventos/**",
                         "/api/funcionario/formularios-base/**",
+                        "/funcionario/formularios-base/**",
                         "/api/estudante/formularios-base/**",
+                        "/estudante/formularios-base/**",
                         "/api/funcionario/formularios-personalizados/**",
-                        "/api/estudante/formularios-personalizados/**"))
+                        "/funcionario/formularios-personalizados/**",
+                        "/api/estudante/formularios-personalizados/**",
+                        "/estudante/formularios-personalizados/**",
+                        "/api/funcionario/perguntas-formularios-personalizados/**",
+                        "/funcionario/perguntas-formularios-personalizados/**"))
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(

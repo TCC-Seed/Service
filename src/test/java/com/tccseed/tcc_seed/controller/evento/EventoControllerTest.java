@@ -50,13 +50,11 @@ class EventoControllerTest {
   void preparar() {
     controller = new EventoController(service);
     when(authentication.getName()).thenReturn(TOKEN.toString());
-    doReturn(List.of(new SimpleGrantedAuthority("ROLE_FUNCIONARIO")))
-        .when(authentication)
-        .getAuthorities();
   }
 
   @Test
   void criarDelegaAoServiceERetorna201() {
+    prepararRole();
     when(service.criar(criacaoRequest, TOKEN, "ROLE_FUNCIONARIO")).thenReturn(response);
 
     ResponseEntity<EventoResponse> resultado = controller.criar(criacaoRequest, authentication);
@@ -86,6 +84,7 @@ class EventoControllerTest {
 
   @Test
   void atualizarDelegaAoServiceComUsuarioErole() {
+    prepararRole();
     when(service.atualizar(id, atualizacaoRequest, TOKEN, "ROLE_FUNCIONARIO"))
         .thenReturn(response);
 
@@ -96,9 +95,16 @@ class EventoControllerTest {
 
   @Test
   void excluirRetorna204EDependeDoService() {
+    prepararRole();
     ResponseEntity<Void> resultado = controller.excluir(id, authentication);
 
     assertEquals(HttpStatus.NO_CONTENT, resultado.getStatusCode());
     verify(service).excluir(id, TOKEN, "ROLE_FUNCIONARIO");
+  }
+
+  private void prepararRole() {
+    doReturn(List.of(new SimpleGrantedAuthority("ROLE_FUNCIONARIO")))
+        .when(authentication)
+        .getAuthorities();
   }
 }

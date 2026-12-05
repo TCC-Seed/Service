@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/funcionario/formularios-base")
+@RequestMapping({"/funcionario/formularios-base", "/api/funcionario/formularios-base"})
 @RequiredArgsConstructor
 @Tag(
     name = "formulario-base-funcionario",

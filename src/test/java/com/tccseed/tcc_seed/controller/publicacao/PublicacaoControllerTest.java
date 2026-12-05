@@ -41,13 +41,13 @@ class PublicacaoControllerTest {
   void preparar() {
     controller = new PublicacaoController(service);
     when(authentication.getName()).thenReturn(TOKEN.toString());
-    doReturn(List.of(new SimpleGrantedAuthority("ROLE_FUNCIONARIO")))
-        .when(authentication)
-        .getAuthorities();
   }
 
   @Test
   void criarDelegaAoServiceERetorna201() {
+    doReturn(List.of(new SimpleGrantedAuthority("ROLE_FUNCIONARIO")))
+        .when(authentication)
+        .getAuthorities();
     when(service.criar(request, TOKEN, "ROLE_FUNCIONARIO")).thenReturn(response);
 
     ResponseEntity<PublicacaoResponse> resultado = controller.criar(request, authentication);

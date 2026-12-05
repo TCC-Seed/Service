@@ -35,6 +35,9 @@ public class OpenApiConfig {
     return openApi -> {
       List<Tag> tags = order.stream().map(name -> new Tag().name(name)).toList();
       openApi.setTags(tags);
+      if (openApi.getPaths() != null) {
+        openApi.getPaths().entrySet().removeIf(entry -> entry.getKey().startsWith("/api/"));
+      }
     };
   }
 }

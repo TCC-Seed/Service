@@ -1,6 +1,7 @@
 package com.tccseed.tcc_seed.exception;
 
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -9,6 +10,18 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+  @ExceptionHandler(InvalidPasswordResetTokenException.class)
+  public ResponseEntity<Map<String, Object>> handleInvalidPasswordResetToken() {
+    return ResponseEntity.badRequest()
+        .body(Map.of("status", 400, "error", "Link inválido ou expirado."));
+  }
+
+  @ExceptionHandler(PasswordResetUnavailableException.class)
+  public ResponseEntity<Map<String, Object>> handlePasswordResetUnavailable() {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(Map.of("status", 503, "error", "Recuperação de senha indisponível."));
+  }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<Map<String, Object>> handleInvalidRequest(

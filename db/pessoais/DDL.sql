@@ -74,6 +74,19 @@ CREATE TABLE USUARIO
     CONSTRAINT uk_usuario_token UNIQUE (token)
 );
 
+CREATE TABLE password_reset_token
+(
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    INTEGER NOT NULL,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at    TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_password_reset_token_usuario FOREIGN KEY (user_id)
+        REFERENCES USUARIO (id) ON DELETE CASCADE
+);
+CREATE INDEX idx_password_reset_token_user_id ON password_reset_token (user_id);
+
 CREATE TABLE ESTUDANTE
 (
     id          INTEGER      NOT NULL,
