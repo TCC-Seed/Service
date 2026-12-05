@@ -8,14 +8,19 @@ import com.tccseed.tcc_seed.repository.*;
 import com.tccseed.tcc_seed.security.JwtService;
 import com.tccseed.tcc_seed.service.ies.IesService;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -29,7 +34,13 @@ class FuncionarioCadastroTest {
     @Mock JwtService jwt;
     @Mock IesService ies;
     @Mock AuditoriaService auditoria;
-    @InjectMocks AuthService service;
+    AuthService service;
+
+    @BeforeEach
+    void preparar() {
+        service = new AuthService(usuarios, estudantes, funcionarios, encoder, jwt, ies, auditoria,
+                Clock.fixed(Instant.parse("2026-12-05T15:00:00Z"), ZoneId.of("America/Sao_Paulo")));
+    }
 
     @Test
     void rejeitaCadastroSemIesEOpcoesAmbiguas() {
@@ -51,9 +62,11 @@ class FuncionarioCadastroTest {
         IesRequest nova = new IesRequest("IES", null);
         Ies instituicao = new Ies();
         instituicao.setId(1L);
+        instituicao.setChaveVinculo("chave-da-ies-nova");
         when(ies.criarParaCadastro(nova)).thenReturn(instituicao);
         var response = service.cadastrarFuncionario(request(null, null, nova));
         assertEquals(10L, response.id());
+        assertEquals("chave-da-ies-nova", response.chaveIes());
         var ordem = inOrder(auditoria, ies, funcionarios);
         ordem.verify(auditoria).identificarCadastroPublico();
         ordem.verify(ies).criarParaCadastro(nova);
@@ -72,12 +85,26 @@ class FuncionarioCadastroTest {
     }
 
     @Test
+    void cadastroGuardaAVersaoEADataDoAceiteDoAviso() {
+        salvarFuncionario();
+        when(ies.criarParaCadastro(any())).thenReturn(new Ies());
+
+        service.cadastrarFuncionario(request(null, null, new IesRequest("IES", null)));
+
+        verify(funcionarios).saveAndFlush(argThat(f ->
+                "2026-12-05".equals(f.getVersaoAvisoPrivacidade())
+                        && OffsetDateTime.parse("2026-12-05T12:00:00-03:00").isEqual(f.getAceitePrivacidadeEm())));
+    }
+
+    @Test
     void cadastroVinculaFuncionarioExistenteComChave() {
         salvarFuncionario();
         Ies instituicao = new Ies();
         instituicao.setId(1L);
+        instituicao.setChaveVinculo("correta");
         when(ies.obterParaCadastro(1L, "correta")).thenReturn(instituicao);
-        service.cadastrarFuncionario(request(1L, "correta", null));
+        var response = service.cadastrarFuncionario(request(1L, "correta", null));
+        assertNull(response.chaveIes());
         var ordem = inOrder(ies, funcionarios);
         ordem.verify(ies).obterParaCadastro(1L, "correta");
         ordem.verify(funcionarios).saveAndFlush(argThat(f -> f.getIes() == instituicao));
@@ -92,6 +119,6 @@ class FuncionarioCadastroTest {
         });
     }
     private FuncionarioCadastroRequest request(Long id, String chave, IesRequest nova) {
-        return new FuncionarioCadastroRequest("a@example.com", "usuario", "senha", "Nome", "Formação", id, chave, nova);
+        return new FuncionarioCadastroRequest("a@example.com", "usuario", "senha", "Nome", "Formação", id, chave, nova, "2026-12-05");
     }
 }

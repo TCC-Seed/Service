@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class FuncionarioCadastroRequestTest {
     private FuncionarioCadastroRequest request(Long iesId, String chave, IesRequest novaIes) {
         return new FuncionarioCadastroRequest("pessoa@example.com", "pessoa", "senha", "Pessoa",
-                "Psicologia", iesId, chave, novaIes);
+                "Psicologia", iesId, chave, novaIes, "2026-12-05");
     }
 
     @Test

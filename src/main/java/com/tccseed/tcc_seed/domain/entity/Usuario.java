@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
 import jakarta.persistence.Table;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -44,4 +45,10 @@ public abstract class Usuario {
 
   @Column(name = "token", nullable = false)
   private UUID token;
+
+  @Column(name = "aceite_privacidade_em")
+  private OffsetDateTime aceitePrivacidadeEm;
+
+  @Column(name = "versao_aviso_privacidade", length = 10)
+  private String versaoAvisoPrivacidade;
 }

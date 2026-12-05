@@ -86,8 +86,8 @@ class AuthOpenApiTest {
         JsonNode document = mapper.readTree(json);
         JsonNode schemas = document.path("components").path("schemas");
         Map<String, Set<String>> required = Map.of(
-                "EstudanteCadastroRequest", Set.of("email", "username", "senha", "nome", "matricula", "nascimento", "paisOrigem", "iesId"),
-                "FuncionarioCadastroRequest", Set.of("email", "username", "senha", "nome", "formacao"),
+                "EstudanteCadastroRequest", Set.of("email", "username", "senha", "nome", "matricula", "nascimento", "paisOrigem", "iesId", "versaoAvisoPrivacidade"),
+                "FuncionarioCadastroRequest", Set.of("email", "username", "senha", "nome", "formacao", "versaoAvisoPrivacidade"),
                 "LoginRequest", Set.of("username", "senha"),
                 "UsuarioResponse", Set.of("id", "email", "username", "tipo"));
         for (var entry : required.entrySet()) {

@@ -7,6 +7,7 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -73,7 +74,16 @@ public record FuncionarioCadastroRequest(
             example =
                 "{\"nome\": \"Universidade Exemplo\", \"regiaoAdministrativa\": \"Brasília\"}")
         @Valid
-        IesRequest novaIes) {
+        IesRequest novaIes,
+    @Schema(
+            description =
+                "Obrigatória. Versão (data AAAA-MM-DD) do aviso de privacidade aceito pela pessoa. "
+                    + "Enviar só depois do aceite explícito; a data e a hora do aceite são do servidor.",
+            requiredMode = Schema.RequiredMode.REQUIRED,
+            example = "2026-12-05")
+        @NotBlank
+        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}", message = "Use o formato AAAA-MM-DD.")
+        String versaoAvisoPrivacidade) {
   @AssertTrue(message = "Informe iesId e chaveIes, ou apenas novaIes.")
   @Schema(hidden = true)
   public boolean isVinculoValido() {

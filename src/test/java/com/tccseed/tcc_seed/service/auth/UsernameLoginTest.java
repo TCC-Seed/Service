@@ -8,17 +8,22 @@ import com.tccseed.tcc_seed.repository.*;
 import com.tccseed.tcc_seed.security.JwtService;
 import com.tccseed.tcc_seed.service.ies.IesService;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import java.time.LocalDate;
 import java.util.Optional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -32,7 +37,13 @@ class UsernameLoginTest {
     @Mock JwtService jwt;
     @Mock IesService ies;
     @Mock AuditoriaService auditoria;
-    @InjectMocks AuthService service;
+    AuthService service;
+
+    @BeforeEach
+    void preparar() {
+        service = new AuthService(usuarios, estudantes, funcionarios, encoder, jwt, ies, auditoria,
+                Clock.fixed(Instant.parse("2026-12-05T15:00:00Z"), ZoneId.of("America/Sao_Paulo")));
+    }
 
     @Test
     void loginUsaUsernameRemoveEspacosEPreservaMaiusculas() {
@@ -76,13 +87,16 @@ class UsernameLoginTest {
     void usernameDuplicadoImpedeCadastroDosDoisTipos() {
         when(usuarios.existsByUsername("Joao")).thenReturn(true);
         var funcionario = new FuncionarioCadastroRequest("novo@example.com", " Joao ", "senha", "Nome", "Formação",
-                null, null, new IesRequest("IES", null));
+                null, null, new IesRequest("IES", null), "2026-12-05");
         var estudante = new EstudanteCadastroRequest("novo@example.com", " Joao ", "senha", "Nome", "123",
-                LocalDate.of(2000, 1, 1), "Brasil", 1L);
-        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
-                () -> service.cadastrarFuncionario(funcionario)).getStatusCode());
-        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
-                () -> service.cadastrarEstudante(estudante)).getStatusCode());
+                LocalDate.of(2000, 1, 1), "Brasil", 1L, "2026-12-05");
+        for (var erro : new CampoInvalidoException[]{
+                assertThrows(CampoInvalidoException.class, () -> service.cadastrarFuncionario(funcionario)),
+                assertThrows(CampoInvalidoException.class, () -> service.cadastrarEstudante(estudante))}) {
+            assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+            assertEquals("username", erro.getCampo());
+            assertEquals("Este usuário já está em uso.", erro.getReason());
+        }
         verifyNoInteractions(funcionarios, estudantes, ies, encoder);
     }
 

@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -50,7 +51,9 @@ public record EstudanteCadastroRequest(
         @Size(max = 30)
         String matricula,
     @Schema(
-            description = "Obrigatória. Data de nascimento do estudante no formato AAAA-MM-DD.",
+            description =
+                "Obrigatória. Data de nascimento do estudante no formato AAAA-MM-DD; o estudante"
+                    + " precisa ter 18 anos ou mais no dia do cadastro (horário de Brasília).",
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "2001-05-14")
         @NotNull
@@ -71,4 +74,13 @@ public record EstudanteCadastroRequest(
             example = "1")
         @NotNull
         @Positive
-        Long iesId) {}
+        Long iesId,
+    @Schema(
+            description =
+                "Obrigatória. Versão (data AAAA-MM-DD) do aviso de privacidade aceito pela pessoa. "
+                    + "Enviar só depois do aceite explícito; a data e a hora do aceite são do servidor.",
+            requiredMode = Schema.RequiredMode.REQUIRED,
+            example = "2026-12-05")
+        @NotBlank
+        @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}", message = "Use o formato AAAA-MM-DD.")
+        String versaoAvisoPrivacidade) {}

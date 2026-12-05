@@ -2,18 +2,24 @@ package com.tccseed.tcc_seed.service.auth;
 
 import com.tccseed.tcc_seed.controller.auth.dto.EstudanteCadastroRequest;
 import com.tccseed.tcc_seed.controller.auth.dto.FuncionarioCadastroRequest;
+import com.tccseed.tcc_seed.controller.auth.dto.FuncionarioCadastroResponse;
 import com.tccseed.tcc_seed.controller.auth.dto.LoginRequest;
 import com.tccseed.tcc_seed.controller.auth.dto.UsuarioResponse;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.Funcionario;
+import com.tccseed.tcc_seed.domain.entity.Ies;
 import com.tccseed.tcc_seed.domain.entity.Usuario;
 import com.tccseed.tcc_seed.domain.enums.TipoUsuario;
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.UsuarioRepository;
 import com.tccseed.tcc_seed.security.JwtService;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import com.tccseed.tcc_seed.service.ies.IesService;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +34,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class AuthService {
 
+  private static final int IDADE_MINIMA_DO_ESTUDANTE = 18;
+
   private final UsuarioRepository usuarioRepository;
   private final EstudanteRepository estudanteRepository;
   private final FuncionarioRepository funcionarioRepository;
@@ -35,19 +43,23 @@ public class AuthService {
   private final JwtService jwtService;
   private final IesService iesService;
   private final AuditoriaService auditoriaService;
+  private final Clock clock;
 
   @Transactional
   public UsuarioResponse cadastrarEstudante(EstudanteCadastroRequest request) {
     auditoriaService.identificarCadastroPublico();
+    validarIdadeMinima(request.nascimento());
     validarEmailDisponivel(request.email());
     validarUsernameDisponivel(request.username());
     if (estudanteRepository.existsByMatricula(request.matricula().trim())) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Matrícula já cadastrada.");
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "matricula", "Esta matrícula já está cadastrada.");
     }
 
     Estudante estudante = new Estudante();
     preencherCamposComuns(
         estudante, request.email(), request.username(), request.senha(), TipoUsuario.ESTUDANTE);
+    registrarAceiteDoAviso(estudante, request.versaoAvisoPrivacidade());
     estudante.setNome(request.nome().trim());
     estudante.setMatricula(request.matricula().trim());
     estudante.setNascimento(request.nascimento());
@@ -57,7 +69,7 @@ public class AuthService {
   }
 
   @Transactional
-  public UsuarioResponse cadastrarFuncionario(FuncionarioCadastroRequest request) {
+  public FuncionarioCadastroResponse cadastrarFuncionario(FuncionarioCadastroRequest request) {
     auditoriaService.identificarCadastroPublico();
     if (!request.isVinculoValido()) {
       throw new ResponseStatusException(
@@ -69,13 +81,22 @@ public class AuthService {
     Funcionario funcionario = new Funcionario();
     preencherCamposComuns(
         funcionario, request.email(), request.username(), request.senha(), TipoUsuario.FUNCIONARIO);
+    registrarAceiteDoAviso(funcionario, request.versaoAvisoPrivacidade());
     funcionario.setNome(request.nome().trim());
     funcionario.setFormacao(request.formacao().trim());
-    funcionario.setIes(
-        request.novaIes() != null
+    boolean criouIes = request.novaIes() != null;
+    Ies ies =
+        criouIes
             ? iesService.criarParaCadastro(request.novaIes())
-            : iesService.obterParaCadastro(request.iesId(), request.chaveIes()));
-    return salvar(funcionario);
+            : iesService.obterParaCadastro(request.iesId(), request.chaveIes());
+    funcionario.setIes(ies);
+    UsuarioResponse usuario = salvar(funcionario);
+    return new FuncionarioCadastroResponse(
+        usuario.id(),
+        usuario.email(),
+        usuario.username(),
+        usuario.tipo(),
+        criouIes ? ies.getChaveVinculo() : null);
   }
 
   @Transactional(readOnly = true)
@@ -106,16 +127,25 @@ public class AuthService {
     }
   }
 
+  private void validarIdadeMinima(LocalDate nascimento) {
+    if (nascimento.plusYears(IDADE_MINIMA_DO_ESTUDANTE).isAfter(LocalDate.now(clock))) {
+      throw new CampoInvalidoException(
+          HttpStatus.BAD_REQUEST, "nascimento", "É preciso ter 18 anos ou mais para usar o Seed.");
+    }
+  }
+
   private void validarUsernameDisponivel(String username) {
     if (usuarioRepository.existsByUsername(username.trim())) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Username já cadastrado.");
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "username", "Este usuário já está em uso.");
     }
   }
 
   private void validarEmailDisponivel(String emailRecebido) {
     String email = normalizarEmail(emailRecebido);
     if (usuarioRepository.existsByEmailIgnoreCase(email)) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado.");
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "email", "Este e-mail já está cadastrado.");
     }
   }
 
@@ -126,6 +156,11 @@ public class AuthService {
     usuario.setSenha(passwordEncoder.encode(senha));
     usuario.setTipo(tipo);
     usuario.setToken(UUID.randomUUID());
+  }
+
+  private void registrarAceiteDoAviso(Usuario usuario, String versao) {
+    usuario.setVersaoAvisoPrivacidade(versao);
+    usuario.setAceitePrivacidadeEm(OffsetDateTime.now(clock));
   }
 
   private static String normalizarEmail(String email) {
