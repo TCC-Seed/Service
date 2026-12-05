@@ -62,9 +62,11 @@ class FuncionarioCadastroTest {
         IesRequest nova = new IesRequest("IES", null);
         Ies instituicao = new Ies();
         instituicao.setId(1L);
+        instituicao.setChaveVinculo("chave-da-ies-nova");
         when(ies.criarParaCadastro(nova)).thenReturn(instituicao);
         var response = service.cadastrarFuncionario(request(null, null, nova));
         assertEquals(10L, response.id());
+        assertEquals("chave-da-ies-nova", response.chaveIes());
         var ordem = inOrder(auditoria, ies, funcionarios);
         ordem.verify(auditoria).identificarCadastroPublico();
         ordem.verify(ies).criarParaCadastro(nova);
@@ -99,8 +101,10 @@ class FuncionarioCadastroTest {
         salvarFuncionario();
         Ies instituicao = new Ies();
         instituicao.setId(1L);
+        instituicao.setChaveVinculo("correta");
         when(ies.obterParaCadastro(1L, "correta")).thenReturn(instituicao);
-        service.cadastrarFuncionario(request(1L, "correta", null));
+        var response = service.cadastrarFuncionario(request(1L, "correta", null));
+        assertNull(response.chaveIes());
         var ordem = inOrder(ies, funcionarios);
         ordem.verify(ies).obterParaCadastro(1L, "correta");
         ordem.verify(funcionarios).saveAndFlush(argThat(f -> f.getIes() == instituicao));

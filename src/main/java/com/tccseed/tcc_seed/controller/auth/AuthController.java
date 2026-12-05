@@ -2,6 +2,7 @@ package com.tccseed.tcc_seed.controller.auth;
 
 import com.tccseed.tcc_seed.controller.auth.dto.EstudanteCadastroRequest;
 import com.tccseed.tcc_seed.controller.auth.dto.FuncionarioCadastroRequest;
+import com.tccseed.tcc_seed.controller.auth.dto.FuncionarioCadastroResponse;
 import com.tccseed.tcc_seed.controller.auth.dto.LoginRequest;
 import com.tccseed.tcc_seed.controller.auth.dto.UsuarioResponse;
 import com.tccseed.tcc_seed.security.JwtAuthenticationFilter;
@@ -117,11 +118,13 @@ public class AuthController {
   @ApiResponses({
     @ApiResponse(
         responseCode = "201",
-        description = "Funcionário cadastrado e vinculado à IES.",
+        description =
+            "Funcionário cadastrado e vinculado à IES. Quando o cadastro criou a IES, a resposta"
+                + " traz a chave de vínculo em chaveIes.",
         content =
             @Content(
                 mediaType = "application/json",
-                schema = @Schema(implementation = UsuarioResponse.class))),
+                schema = @Schema(implementation = FuncionarioCadastroResponse.class))),
     @ApiResponse(
         responseCode = "400",
         description = "Corpo inválido, campos ausentes ou opções de vínculo incompatíveis.",
@@ -150,7 +153,8 @@ public class AuthController {
                         """
                             {"email":"ana.silva@example.com","username":"ana.silva","senha":"Exemplo@2026",
                              "nome":"Ana Silva","formacao":"Psicologia",
-                             "novaIes":{"nome":"Universidade Exemplo","regiaoAdministrativa":"Brasília"}}
+                             "novaIes":{"nome":"Universidade Exemplo","regiaoAdministrativa":"Brasília"},
+                             "versaoAvisoPrivacidade":"2026-12-05"}
                             """),
                 @ExampleObject(
                     name = "Entrar em IES existente",
@@ -158,11 +162,12 @@ public class AuthController {
                         """
                             {"email":"ana.silva@example.com","username":"ana.silva","senha":"Exemplo@2026",
                              "nome":"Ana Silva","formacao":"Psicologia","iesId":1,
-                             "chaveIes":"exemplo_de_chave_privada_compartilhada_da_ies"}
+                             "chaveIes":"exemplo_de_chave_privada_compartilhada_da_ies",
+                             "versaoAvisoPrivacidade":"2026-12-05"}
                             """)
               }))
   @PostMapping("/cadastro/funcionario")
-  public ResponseEntity<UsuarioResponse> cadastrarFuncionario(
+  public ResponseEntity<FuncionarioCadastroResponse> cadastrarFuncionario(
       @Valid @RequestBody FuncionarioCadastroRequest request) {
     return ResponseEntity.status(201).body(authService.cadastrarFuncionario(request));
   }

@@ -2,10 +2,12 @@ package com.tccseed.tcc_seed.service.auth;
 
 import com.tccseed.tcc_seed.controller.auth.dto.EstudanteCadastroRequest;
 import com.tccseed.tcc_seed.controller.auth.dto.FuncionarioCadastroRequest;
+import com.tccseed.tcc_seed.controller.auth.dto.FuncionarioCadastroResponse;
 import com.tccseed.tcc_seed.controller.auth.dto.LoginRequest;
 import com.tccseed.tcc_seed.controller.auth.dto.UsuarioResponse;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.Funcionario;
+import com.tccseed.tcc_seed.domain.entity.Ies;
 import com.tccseed.tcc_seed.domain.entity.Usuario;
 import com.tccseed.tcc_seed.domain.enums.TipoUsuario;
 import com.tccseed.tcc_seed.exception.CampoInvalidoException;
@@ -67,7 +69,7 @@ public class AuthService {
   }
 
   @Transactional
-  public UsuarioResponse cadastrarFuncionario(FuncionarioCadastroRequest request) {
+  public FuncionarioCadastroResponse cadastrarFuncionario(FuncionarioCadastroRequest request) {
     auditoriaService.identificarCadastroPublico();
     if (!request.isVinculoValido()) {
       throw new ResponseStatusException(
@@ -82,11 +84,19 @@ public class AuthService {
     registrarAceiteDoAviso(funcionario, request.versaoAvisoPrivacidade());
     funcionario.setNome(request.nome().trim());
     funcionario.setFormacao(request.formacao().trim());
-    funcionario.setIes(
-        request.novaIes() != null
+    boolean criouIes = request.novaIes() != null;
+    Ies ies =
+        criouIes
             ? iesService.criarParaCadastro(request.novaIes())
-            : iesService.obterParaCadastro(request.iesId(), request.chaveIes()));
-    return salvar(funcionario);
+            : iesService.obterParaCadastro(request.iesId(), request.chaveIes());
+    funcionario.setIes(ies);
+    UsuarioResponse usuario = salvar(funcionario);
+    return new FuncionarioCadastroResponse(
+        usuario.id(),
+        usuario.email(),
+        usuario.username(),
+        usuario.tipo(),
+        criouIes ? ies.getChaveVinculo() : null);
   }
 
   @Transactional(readOnly = true)
