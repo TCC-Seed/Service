@@ -29,7 +29,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping({"/funcionario/formularios-personalizados", "/api/funcionario/formularios-personalizados"})
+@RequestMapping({
+  "/funcionario/formularios-personalizados",
+  "/api/funcionario/formularios-personalizados"
+})
 @RequiredArgsConstructor
 @Tag(name = "formulario-personalizado-funcionario")
 public class FormularioPersonalizadoFuncionarioController {

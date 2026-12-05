@@ -8,11 +8,11 @@ import com.tccseed.tcc_seed.exception.PasswordResetUnavailableException;
 import com.tccseed.tcc_seed.repository.PasswordResetTokenRepository;
 import com.tccseed.tcc_seed.repository.UsuarioRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
-import java.time.Clock;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
@@ -21,8 +21,8 @@ import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,7 +49,9 @@ public class PasswordResetService {
   public void requestPasswordReset(String emailRecebido) {
     garantirEmailHabilitado();
     String email = emailRecebido.trim().toLowerCase(Locale.ROOT);
-    usuarioRepository.findByEmailIgnoreCaseForUpdate(email).ifPresent(this::criarTokenEPublicarEmail);
+    usuarioRepository
+        .findByEmailIgnoreCaseForUpdate(email)
+        .ifPresent(this::criarTokenEPublicarEmail);
   }
 
   @Transactional

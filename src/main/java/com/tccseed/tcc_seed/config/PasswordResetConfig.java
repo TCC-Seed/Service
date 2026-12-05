@@ -20,17 +20,21 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableConfigurationProperties(PasswordResetProperties.class)
 public class PasswordResetConfig {
 
-  private final PasswordResetProperties appProperties;
+  private final boolean emailEnabled;
+  private final long tokenValidityMinutes;
+  private final String frontendUrl;
   private final Environment environment;
 
   public PasswordResetConfig(PasswordResetProperties appProperties, Environment environment) {
-    this.appProperties = appProperties;
+    this.emailEnabled = appProperties.getPasswordReset().isEmailEnabled();
+    this.tokenValidityMinutes = appProperties.getPasswordReset().getTokenValidityMinutes();
+    this.frontendUrl = appProperties.getFrontendUrl();
     this.environment = environment;
   }
 
   @PostConstruct
   void validateMailConfigurationWhenEnabled() {
-    if (!appProperties.getPasswordReset().isEmailEnabled()) {
+    if (!emailEnabled) {
       return;
     }
     require("spring.mail.host");
@@ -38,11 +42,11 @@ public class PasswordResetConfig {
     require("spring.mail.password");
     require("app.mail-from");
     require("app.frontend-url");
-    URI frontend = URI.create(appProperties.getFrontendUrl());
+    URI frontend = URI.create(frontendUrl);
     if (frontend.getScheme() == null || frontend.getHost() == null) {
       throw new IllegalStateException("FRONTEND_URL deve ser uma URL absoluta.");
     }
-    if (appProperties.getPasswordReset().getTokenValidityMinutes() < 1) {
+    if (tokenValidityMinutes < 1) {
       throw new IllegalStateException("A validade do token precisa ser maior que zero.");
     }
   }
@@ -61,7 +65,7 @@ public class PasswordResetConfig {
   @Bean
   public CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration cors = new CorsConfiguration();
-    URI frontend = URI.create(appProperties.getFrontendUrl());
+    URI frontend = URI.create(frontendUrl);
     cors.setAllowedOrigins(
         java.util.List.of(frontend.getScheme() + "://" + frontend.getRawAuthority()));
     cors.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
@@ -74,10 +78,12 @@ public class PasswordResetConfig {
   }
 
   private void require(String property) {
-    if (environment.getProperty(property) == null || environment.getProperty(property).isBlank()) {
+    String value = environment.getProperty(property);
+    if (value == null || value.isBlank()) {
       throw new IllegalStateException(
-          "A configuração " + property + " é obrigatória quando PASSWORD_RESET_EMAIL_ENABLED=true.");
+          "A configuração "
+              + property
+              + " é obrigatória quando PASSWORD_RESET_EMAIL_ENABLED=true.");
     }
   }
-
 }

@@ -29,6 +29,5 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
   @Query(
       "delete from PasswordResetToken token where token.expiresAt < :now "
           + "or token.usedAt < :usedBefore")
-  int deleteExpiredOrOldUsed(
-      @Param("now") Instant now, @Param("usedBefore") Instant usedBefore);
+  int deleteExpiredOrOldUsed(@Param("now") Instant now, @Param("usedBefore") Instant usedBefore);
 }

@@ -2,6 +2,10 @@ package com.tccseed.tcc_seed.service.evento;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -9,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.tccseed.tcc_seed.controller.evento.dto.EventoAtualizacaoRequest;
 import com.tccseed.tcc_seed.controller.evento.dto.EventoCriacaoRequest;
 import com.tccseed.tcc_seed.domain.entity.Evento;
+import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import com.tccseed.tcc_seed.domain.entity.Ies;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.EventoRepository;
@@ -17,6 +22,7 @@ import com.tccseed.tcc_seed.repository.IesRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,6 +93,144 @@ class EventoServiceTest {
 
     assertEquals(HttpStatus.FORBIDDEN, erro.getStatusCode());
     verify(eventoRepository, never()).save(org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void funcionarioCriaEventoNaPropriaIes() {
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    when(iesRepository.findById(7L)).thenReturn(Optional.of(ies(7L)));
+    when(eventoRepository.save(any(Evento.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    EventoCriacaoRequest request =
+        new EventoCriacaoRequest(LocalDate.now(), null, "https://exemplo", "Descrição", List.of(" Feira ", "Feira"));
+
+    var response = service.criar(request, TOKEN, "ROLE_FUNCIONARIO");
+
+    assertEquals(List.of("Feira"), response.categorias());
+    assertEquals(List.of(7L), response.iesIds());
+  }
+
+  @Test
+  void criacaoRejeitaFuncionarioSemIesOuIesInexistente() {
+    EventoCriacaoRequest request =
+        new EventoCriacaoRequest(LocalDate.now(), null, null, "Descrição", List.of("Feira"));
+    ResponseStatusException noEmployee =
+        assertThrows(ResponseStatusException.class, () -> service.criar(request, TOKEN, "ROLE_ESTUDANTE"));
+    assertEquals(HttpStatus.FORBIDDEN, noEmployee.getStatusCode());
+
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    when(iesRepository.findById(7L)).thenReturn(Optional.empty());
+    ResponseStatusException noIes =
+        assertThrows(ResponseStatusException.class, () -> service.criar(request, TOKEN, "ROLE_FUNCIONARIO"));
+    assertEquals(HttpStatus.FORBIDDEN, noIes.getStatusCode());
+  }
+
+  @Test
+  void criacaoRejeitaListaDeCategoriasInvalida() {
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    when(iesRepository.findById(7L)).thenReturn(Optional.of(ies(7L)));
+
+    ResponseStatusException missing =
+        assertThrows(
+            ResponseStatusException.class,
+            () -> service.criar(new EventoCriacaoRequest(LocalDate.now(), null, null, "D", null), TOKEN, "ROLE_FUNCIONARIO"));
+    ResponseStatusException blank =
+        assertThrows(
+            ResponseStatusException.class,
+            () -> service.criar(new EventoCriacaoRequest(LocalDate.now(), null, null, "D", List.of(" ")), TOKEN, "ROLE_FUNCIONARIO"));
+
+    assertEquals(HttpStatus.BAD_REQUEST, missing.getStatusCode());
+    assertEquals(HttpStatus.BAD_REQUEST, blank.getStatusCode());
+  }
+
+  @Test
+  void listarUsaIesDoEstudanteOuRejeitaUsuarioDesconhecido() {
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.empty());
+    when(estudanteRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    when(eventoRepository.findVisiveisPorIesECategoria(7L, null)).thenReturn(List.of());
+
+    assertTrue(service.listar(TOKEN, null).isEmpty());
+
+    when(estudanteRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.empty());
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.listar(TOKEN, null));
+    assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+  }
+
+  @Test
+  void buscarEventoVisivelOuRetorna404() {
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    Evento evento = evento(Set.of(ies(7L)));
+    when(eventoRepository.findVisivelPorIdEIes(1L, 7L)).thenReturn(Optional.of(evento));
+
+    assertEquals(List.of(7L), service.buscarPorId(1L, TOKEN).iesIds());
+
+    when(eventoRepository.findVisivelPorIdEIes(1L, 7L)).thenReturn(Optional.empty());
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.buscarPorId(1L, TOKEN));
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+  }
+
+  @Test
+  void atualizarValidaVinculosIesECategorias() {
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    Evento evento = evento(Set.of(ies(7L)));
+    when(eventoRepository.findComCategoriasEInstituicoesPorId(1L)).thenReturn(Optional.of(evento));
+    when(iesRepository.findAllById(Set.of(7L))).thenReturn(List.of(ies(7L)));
+    when(eventoRepository.save(any(Evento.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    EventoAtualizacaoRequest valid =
+        new EventoAtualizacaoRequest(LocalDate.now(), null, null, "Atualizado", List.of("  Feira  "), List.of(7L));
+
+    assertEquals(List.of("Feira"), service.atualizar(1L, valid, TOKEN, "ROLE_FUNCIONARIO").categorias());
+
+    ResponseStatusException emptyIes =
+        assertThrows(
+            ResponseStatusException.class,
+            () -> service.atualizar(1L, new EventoAtualizacaoRequest(LocalDate.now(), null, null, "D", List.of("X"), List.of()), TOKEN, "ROLE_FUNCIONARIO"));
+    ResponseStatusException missingOwnIes =
+        assertThrows(
+            ResponseStatusException.class,
+            () -> service.atualizar(1L, new EventoAtualizacaoRequest(LocalDate.now(), null, null, "D", List.of("X"), List.of(8L)), TOKEN, "ROLE_FUNCIONARIO"));
+    assertEquals(HttpStatus.BAD_REQUEST, emptyIes.getStatusCode());
+    assertEquals(HttpStatus.FORBIDDEN, missingOwnIes.getStatusCode());
+  }
+
+  @Test
+  void atualizarRejeitaIdsNulosOuIesInexistente() {
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    when(eventoRepository.findComCategoriasEInstituicoesPorId(1L)).thenReturn(Optional.of(evento(Set.of(ies(7L)))));
+    EventoAtualizacaoRequest nullId =
+        new EventoAtualizacaoRequest(LocalDate.now(), null, null, "D", List.of("X"), java.util.Arrays.asList((Long) null));
+    ResponseStatusException nullIes =
+        assertThrows(ResponseStatusException.class, () -> service.atualizar(1L, nullId, TOKEN, "ROLE_FUNCIONARIO"));
+    assertEquals(HttpStatus.BAD_REQUEST, nullIes.getStatusCode());
+
+    when(iesRepository.findAllById(Set.of(7L))).thenReturn(List.of());
+    EventoAtualizacaoRequest nonexistent =
+        new EventoAtualizacaoRequest(LocalDate.now(), null, null, "D", List.of("X"), List.of(7L));
+    ResponseStatusException missingIes =
+        assertThrows(ResponseStatusException.class, () -> service.atualizar(1L, nonexistent, TOKEN, "ROLE_FUNCIONARIO"));
+    assertEquals(HttpStatus.BAD_REQUEST, missingIes.getStatusCode());
+  }
+
+  @Test
+  void excluirEventoDaIesAssociada() {
+    Evento evento = evento(Set.of(ies(7L)));
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    when(eventoRepository.findComCategoriasEInstituicoesPorId(1L)).thenReturn(Optional.of(evento));
+
+    service.excluir(1L, TOKEN, "ROLE_FUNCIONARIO");
+
+    verify(eventoRepository).delete(evento);
+  }
+
+  private Evento evento(Set<Ies> instituicoes) {
+    Evento evento = new Evento();
+    evento.setId(1L);
+    evento.setDataInicio(LocalDate.now());
+    evento.setDescricao("Evento");
+    evento.setCategorias(Set.of("Feira"));
+    evento.setIes(instituicoes);
+    return evento;
   }
 
   private Ies ies(Long id) {

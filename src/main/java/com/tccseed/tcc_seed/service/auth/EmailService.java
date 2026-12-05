@@ -32,7 +32,8 @@ public class EmailService {
   public void sendPasswordResetEmail(String to, String link, long validityMinutes) {
     try {
       MimeMessage message = mailSender.createMimeMessage();
-      MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+      MimeMessageHelper helper =
+          new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
       helper.setFrom(appProperties.getMailFrom(), appProperties.getName());
       helper.setTo(to);
       helper.setSubject("Redefinição de senha - " + appProperties.getName());
@@ -105,7 +106,11 @@ public class EmailService {
   }
 
   private String escapeHtml(String value) {
-    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        .replace("\"", "&quot;").replace("'", "&#39;");
+    return value
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&#39;");
   }
 }

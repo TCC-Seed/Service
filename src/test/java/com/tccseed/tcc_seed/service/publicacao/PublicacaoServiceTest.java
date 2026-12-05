@@ -2,12 +2,17 @@ package com.tccseed.tcc_seed.service.publicacao;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.tccseed.tcc_seed.controller.publicacao.dto.PublicacaoAtualizacaoRequest;
 import com.tccseed.tcc_seed.controller.publicacao.dto.PublicacaoRequest;
+import com.tccseed.tcc_seed.domain.entity.Funcionario;
+import com.tccseed.tcc_seed.domain.entity.Ies;
+import com.tccseed.tcc_seed.domain.entity.Publicacao;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.PublicacaoRepository;
@@ -15,6 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -77,5 +83,140 @@ class PublicacaoServiceTest {
 
     assertEquals(HttpStatus.FORBIDDEN, erro.getStatusCode());
     verify(publicacaoRepository, never()).findComFuncionarioECategoriasPorId(id);
+  }
+
+  @Test
+  void funcionarioCriaPublicacaoComCategoriasNormalizadas() {
+    Funcionario funcionario = funcionario(7L);
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario));
+    when(publicacaoRepository.save(any(Publicacao.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    PublicacaoRequest request =
+        new PublicacaoRequest("Título", "Descrição", LocalDate.now(), List.of(" Evento ", "Evento"));
+
+    var response = service.criar(request, TOKEN, "ROLE_FUNCIONARIO");
+
+    assertEquals(List.of("Evento"), response.categorias());
+    verify(publicacaoRepository).save(any(Publicacao.class));
+  }
+
+  @Test
+  void funcionarioAusenteNaoPodeCriarPublicacao() {
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.empty());
+
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.criar(request, TOKEN, "ROLE_FUNCIONARIO"));
+
+    assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+  }
+
+  @Test
+  void categoriasNulasOuVaziasSaoRejeitadas() {
+    Funcionario funcionario = funcionario(7L);
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario));
+
+    ResponseStatusException nullList =
+        assertThrows(
+            ResponseStatusException.class,
+            () -> service.criar(new PublicacaoRequest("T", "D", LocalDate.now(), null), TOKEN, "ROLE_FUNCIONARIO"));
+    ResponseStatusException blankCategory =
+        assertThrows(
+            ResponseStatusException.class,
+            () -> service.criar(new PublicacaoRequest("T", "D", LocalDate.now(), List.of(" ")), TOKEN, "ROLE_FUNCIONARIO"));
+
+    assertEquals(HttpStatus.BAD_REQUEST, nullList.getStatusCode());
+    assertEquals(HttpStatus.BAD_REQUEST, blankCategory.getStatusCode());
+  }
+
+  @Test
+  void listarUsaIesDoEstudanteERejeitaUsuarioSemIes() {
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.empty());
+    when(estudanteRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(9L));
+    when(publicacaoRepository.findVisiveisPorIesECategoria(9L, null)).thenReturn(List.of());
+
+    assertTrue(service.listar(TOKEN, null).isEmpty());
+
+    when(estudanteRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.empty());
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.listar(TOKEN, null));
+    assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+  }
+
+  @Test
+  void buscaPublicacaoVisivelOuRetorna404() {
+    Publicacao publicacao = publicacao(funcionario(7L));
+    when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    when(publicacaoRepository.findVisivelPorIdEIes(id, 7L)).thenReturn(Optional.of(publicacao));
+
+    assertEquals("Título", service.buscarPorId(id, TOKEN).titulo());
+
+    when(publicacaoRepository.findVisivelPorIdEIes(id, 7L)).thenReturn(Optional.empty());
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.buscarPorId(id, TOKEN));
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+  }
+
+  @Test
+  void atualizaPublicacaoDaMesmaIes() {
+    Funcionario funcionario = funcionario(7L);
+    Publicacao publicacao = publicacao(funcionario);
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario));
+    when(publicacaoRepository.findComFuncionarioECategoriasPorId(id)).thenReturn(Optional.of(publicacao));
+    when(publicacaoRepository.save(any(Publicacao.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    var response = service.atualizar(id, atualizacaoRequest, TOKEN);
+
+    assertEquals("Título", response.titulo());
+    verify(publicacaoRepository).save(publicacao);
+  }
+
+  @Test
+  void editarPublicacaoInexistenteOuDeOutraIesRetorna404Ou403() {
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario(8L)));
+    when(publicacaoRepository.findComFuncionarioECategoriasPorId(id)).thenReturn(Optional.empty());
+    ResponseStatusException missing =
+        assertThrows(ResponseStatusException.class, () -> service.atualizar(id, atualizacaoRequest, TOKEN));
+    assertEquals(HttpStatus.NOT_FOUND, missing.getStatusCode());
+
+    when(publicacaoRepository.findComFuncionarioECategoriasPorId(id))
+        .thenReturn(Optional.of(publicacao(funcionario(7L))));
+    ResponseStatusException forbidden =
+        assertThrows(ResponseStatusException.class, () -> service.atualizar(id, atualizacaoRequest, TOKEN));
+    assertEquals(HttpStatus.FORBIDDEN, forbidden.getStatusCode());
+  }
+
+  @Test
+  void excluiPublicacaoDaMesmaIesERejeitaOutraIes() {
+    Funcionario funcionario = funcionario(7L);
+    Publicacao publicacao = publicacao(funcionario);
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario));
+    when(publicacaoRepository.findComFuncionarioECategoriasPorId(id)).thenReturn(Optional.of(publicacao));
+
+    service.excluir(id, TOKEN);
+    verify(publicacaoRepository).delete(publicacao);
+
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario(8L)));
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.excluir(id, TOKEN));
+    assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+  }
+
+  private Funcionario funcionario(Long iesId) {
+    Ies ies = new Ies();
+    ies.setId(iesId);
+    Funcionario funcionario = new Funcionario();
+    funcionario.setIes(ies);
+    return funcionario;
+  }
+
+  private Publicacao publicacao(Funcionario funcionario) {
+    Publicacao publicacao = new Publicacao();
+    publicacao.setId(id);
+    publicacao.setTitulo("Título");
+    publicacao.setDescricao("Descrição");
+    publicacao.setDataPublicacao(LocalDate.now());
+    publicacao.setCategorias(Set.of("Evento"));
+    publicacao.setFuncionario(funcionario);
+    return publicacao;
   }
 }

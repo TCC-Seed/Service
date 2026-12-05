@@ -4,10 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioRequest;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.PerguntaFormularioRequest;
+import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse;
+import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.RespostaStatusProjection;
+import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.FormularioPergunta;
 import com.tccseed.tcc_seed.domain.entity.FormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.Funcionario;
@@ -51,11 +55,11 @@ class FormularioPersonalizadoServiceTest {
     ies.setId(9L);
     funcionario = new Funcionario();
     funcionario.setIes(ies);
-    when(funcionarioRepository.findByToken(UUID.fromString(TOKEN))).thenReturn(Optional.of(funcionario));
   }
 
   @Test
   void funcionarioDeOutraIesRecebe404() {
+    permitirFuncionario();
     when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.empty());
 
     ResponseStatusException exception = assertThrows(
@@ -66,6 +70,7 @@ class FormularioPersonalizadoServiceTest {
 
   @Test
   void alterarPerguntasDeFormularioRespondidoRetorna409() {
+    permitirFuncionario();
     FormularioPersonalizado formulario = new FormularioPersonalizado();
     formulario.setId(22L);
     PerguntaFormularioPersonalizado perguntaAtual = pergunta(1L, "Pergunta atual");
@@ -85,6 +90,7 @@ class FormularioPersonalizadoServiceTest {
 
   @Test
   void perguntaExistenteNormalizadaEReutilizada() {
+    permitirFuncionario();
     PerguntaFormularioPersonalizado existente = pergunta(44L, "Pergunta já cadastrada");
     when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(existente));
     when(formularioRepository.save(any(FormularioPersonalizado.class)))
@@ -101,6 +107,143 @@ class FormularioPersonalizadoServiceTest {
     assertEquals(44L, response.perguntas().getFirst().id());
     verify(perguntaService).resolvePerguntas(any());
     verify(vinculoRepository).save(any(FormularioPergunta.class));
+  }
+
+  @Test
+  void listarFuncionarioRetornaPaginaERejeitaPaginacaoInvalida() {
+    permitirFuncionario();
+    when(formularioRepository.findResumosByIesId(any(), any()))
+        .thenReturn(org.springframework.data.domain.Page.empty());
+
+    assertEquals(0, service.listarFuncionario(TOKEN, 0, 10).getTotalElements());
+    assertEquals(HttpStatus.BAD_REQUEST, assertThrows(
+        ResponseStatusException.class, () -> service.listarFuncionario(TOKEN, 0, 101)).getStatusCode());
+  }
+
+  @Test
+  void tokensDeFuncionarioInvalidosOuAusentesRetornam404() {
+    ResponseStatusException malformed = assertThrows(
+        ResponseStatusException.class, () -> service.listarFuncionario("token-invalido", 0, 10));
+    assertEquals(HttpStatus.NOT_FOUND, malformed.getStatusCode());
+
+    when(funcionarioRepository.findByToken(UUID.fromString(TOKEN))).thenReturn(Optional.empty());
+    ResponseStatusException missing = assertThrows(
+        ResponseStatusException.class, () -> service.listarFuncionario(TOKEN, 0, 10));
+    assertEquals(HttpStatus.NOT_FOUND, missing.getStatusCode());
+  }
+
+  @Test
+  void atualizarSemMudancaDePerguntasMantemVinculosExistentes() {
+    permitirFuncionario();
+    FormularioPersonalizado formulario = new FormularioPersonalizado();
+    formulario.setId(22L);
+    formulario.setTitulo("Anterior");
+    PerguntaFormularioPersonalizado pergunta = pergunta(1L, "Atual");
+    when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
+    when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(pergunta));
+    when(vinculoRepository.findPerguntasByFormularioId(22L)).thenReturn(List.of(pergunta));
+
+    var result = service.atualizar(
+        22L, new FormularioRequest("  Novo título  ", List.of(new PerguntaFormularioRequest("Atual"))), TOKEN);
+
+    assertEquals("Novo título", result.titulo());
+    verify(vinculoRepository, never()).deleteByFormularioId(22L);
+    verify(respostaRepository, never()).existsByFormularioId(22L);
+  }
+
+  @Test
+  void atualizarSemRespostasSubstituiPerguntas() {
+    permitirFuncionario();
+    FormularioPersonalizado formulario = new FormularioPersonalizado();
+    formulario.setId(22L);
+    PerguntaFormularioPersonalizado atual = pergunta(1L, "Antiga");
+    PerguntaFormularioPersonalizado nova = pergunta(2L, "Nova");
+    when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
+    when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(nova));
+    when(vinculoRepository.findPerguntasByFormularioId(22L)).thenReturn(List.of(atual));
+    when(respostaRepository.existsByFormularioId(22L)).thenReturn(false);
+
+    var result = service.atualizar(
+        22L, new FormularioRequest("Pesquisa", List.of(new PerguntaFormularioRequest("Nova"))), TOKEN);
+
+    assertEquals(2L, result.perguntas().getFirst().id());
+    verify(vinculoRepository).deleteByFormularioId(22L);
+    verify(vinculoRepository).save(any(FormularioPergunta.class));
+  }
+
+  @Test
+  void excluirFormularioDaIesOuRetorna404() {
+    permitirFuncionario();
+    FormularioPersonalizado formulario = new FormularioPersonalizado();
+    when(formularioRepository.findByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
+
+    service.excluir(22L, TOKEN);
+    verify(formularioRepository).delete(formulario);
+
+    when(formularioRepository.findByIdAndIesId(22L, 9L)).thenReturn(Optional.empty());
+    ResponseStatusException exception = assertThrows(
+        ResponseStatusException.class, () -> service.excluir(22L, TOKEN));
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+  }
+
+  @Test
+  void listarEstudanteSemResumosOuSemTentativasRetornaNaoRespondido() {
+    Estudante estudante = estudante();
+    when(estudanteRepository.findByToken(UUID.fromString(TOKEN))).thenReturn(Optional.of(estudante));
+    when(formularioRepository.listarResumosByIesId(9L)).thenReturn(List.of());
+    assertEquals(List.of(), service.listarEstudante(TOKEN));
+    verify(respostaRepository, never()).findLatestCandidates(any(), any());
+
+    var resumo = new FormularioResumoResponse(22L, "Pesquisa", 2L, "nao_respondido");
+    when(formularioRepository.listarResumosByIesId(9L)).thenReturn(List.of(resumo));
+    when(respostaRepository.findLatestCandidates(7L, List.of(22L))).thenReturn(List.of());
+    assertEquals("nao_respondido", service.listarEstudante(TOKEN).getFirst().statusResposta());
+  }
+
+  @Test
+  void listarEstudanteCalculaStatusDeRespostaMaisRecente() {
+    Estudante estudante = estudante();
+    when(estudanteRepository.findByToken(UUID.fromString(TOKEN))).thenReturn(Optional.of(estudante));
+    var r1 = new FormularioResumoResponse(22L, "Completo", 2L, "indefinido");
+    var r2 = new FormularioResumoResponse(23L, "Parcial", 3L, "indefinido");
+    var r3 = new FormularioResumoResponse(24L, "Sem perguntas", 0L, "indefinido");
+    when(formularioRepository.listarResumosByIesId(9L)).thenReturn(List.of(r1, r2, r3));
+    when(respostaRepository.findLatestCandidates(7L, List.of(22L, 23L, 24L)))
+        .thenReturn(List.of(resposta(101L, 22L), resposta(102L, 23L), resposta(103L, 24L)));
+    when(respostaRepository.countRespondidasPorFormulario(List.of(101L, 102L, 103L)))
+        .thenReturn(List.of(new RespostaStatusProjection(101L, 2L), new RespostaStatusProjection(102L, 1L)));
+
+    var result = service.listarEstudante(TOKEN);
+
+    assertEquals(List.of("preenchido", "incompleto", "incompleto"), result.stream().map(FormularioResumoResponse::statusResposta).toList());
+  }
+
+  @Test
+  void tokenDeEstudanteInvalidoRetorna404() {
+    ResponseStatusException exception = assertThrows(
+        ResponseStatusException.class, () -> service.listarEstudante("token-invalido"));
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+  }
+
+  private void permitirFuncionario() {
+    when(funcionarioRepository.findByToken(UUID.fromString(TOKEN))).thenReturn(Optional.of(funcionario));
+  }
+
+  private Estudante estudante() {
+    Estudante estudante = new Estudante();
+    estudante.setId(7L);
+    estudante.setIes(funcionario.getIes());
+    return estudante;
+  }
+
+  private com.tccseed.tcc_seed.domain.entity.RespostaFormularioPersonalizado resposta(
+      Long respostaId, Long formularioId) {
+    FormularioPersonalizado formulario = new FormularioPersonalizado();
+    formulario.setId(formularioId);
+    var resposta = new com.tccseed.tcc_seed.domain.entity.RespostaFormularioPersonalizado();
+    resposta.setId(respostaId);
+    resposta.setFormulario(formulario);
+    return resposta;
   }
 
   private PerguntaFormularioPersonalizado pergunta(Long id, String enunciado) {
