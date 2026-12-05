@@ -8,9 +8,9 @@ import com.tccseed.tcc_seed.repository.*;
 import com.tccseed.tcc_seed.security.JwtService;
 import com.tccseed.tcc_seed.service.ies.IesService;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -20,6 +20,10 @@ import org.springframework.web.server.ResponseStatusException;
 import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import java.time.LocalDate;
 import java.util.Optional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -33,7 +37,13 @@ class UsernameLoginTest {
     @Mock JwtService jwt;
     @Mock IesService ies;
     @Mock AuditoriaService auditoria;
-    @InjectMocks AuthService service;
+    AuthService service;
+
+    @BeforeEach
+    void preparar() {
+        service = new AuthService(usuarios, estudantes, funcionarios, encoder, jwt, ies, auditoria,
+                Clock.fixed(Instant.parse("2026-12-05T15:00:00Z"), ZoneId.of("America/Sao_Paulo")));
+    }
 
     @Test
     void loginUsaUsernameRemoveEspacosEPreservaMaiusculas() {

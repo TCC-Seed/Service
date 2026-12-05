@@ -15,6 +15,8 @@ import com.tccseed.tcc_seed.repository.UsuarioRepository;
 import com.tccseed.tcc_seed.security.JwtService;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import com.tccseed.tcc_seed.service.ies.IesService;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class AuthService {
 
+  private static final int IDADE_MINIMA_DO_ESTUDANTE = 18;
+
   private final UsuarioRepository usuarioRepository;
   private final EstudanteRepository estudanteRepository;
   private final FuncionarioRepository funcionarioRepository;
@@ -36,10 +40,12 @@ public class AuthService {
   private final JwtService jwtService;
   private final IesService iesService;
   private final AuditoriaService auditoriaService;
+  private final Clock clock;
 
   @Transactional
   public UsuarioResponse cadastrarEstudante(EstudanteCadastroRequest request) {
     auditoriaService.identificarCadastroPublico();
+    validarIdadeMinima(request.nascimento());
     validarEmailDisponivel(request.email());
     validarUsernameDisponivel(request.username());
     if (estudanteRepository.existsByMatricula(request.matricula().trim())) {
@@ -105,6 +111,13 @@ public class AuthService {
           HttpStatus.CONFLICT,
           "Já existe um cadastro com um dos valores únicos informados.",
           exception);
+    }
+  }
+
+  private void validarIdadeMinima(LocalDate nascimento) {
+    if (nascimento.plusYears(IDADE_MINIMA_DO_ESTUDANTE).isAfter(LocalDate.now(clock))) {
+      throw new CampoInvalidoException(
+          HttpStatus.BAD_REQUEST, "nascimento", "É preciso ter 18 anos ou mais para usar o Seed.");
     }
   }
 

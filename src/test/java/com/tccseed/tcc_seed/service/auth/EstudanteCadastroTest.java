@@ -14,13 +14,18 @@ import com.tccseed.tcc_seed.service.ies.IesService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,8 +44,58 @@ class EstudanteCadastroTest {
 
     @BeforeEach
     void preparar() {
-        service = new AuthService(usuarioRepository, estudanteRepository, funcionarioRepository,
-                passwordEncoder, jwtService, iesService, auditoriaService);
+        service = comRelogio(Instant.parse("2026-12-05T15:00:00Z"));
+    }
+
+    private AuthService comRelogio(Instant agora) {
+        return new AuthService(usuarioRepository, estudanteRepository, funcionarioRepository,
+                passwordEncoder, jwtService, iesService, auditoriaService,
+                Clock.fixed(agora, ZoneId.of("America/Sao_Paulo")));
+    }
+
+    private EstudanteCadastroRequest nascidoEm(LocalDate nascimento) {
+        return new EstudanteCadastroRequest("ana@example.com", "ana", "senha", "Ana Silva", "20260001",
+                nascimento, "Brasil", 3L);
+    }
+
+    private void cadastroPermitido() {
+        when(passwordEncoder.encode("senha")).thenReturn("hash");
+        when(iesService.obterParaCadastroEstudante(3L)).thenReturn(new Ies());
+        when(estudanteRepository.saveAndFlush(any(Estudante.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void quemFazDezoitoAnosHojePodeSeCadastrar() {
+        cadastroPermitido();
+        assertDoesNotThrow(() -> service.cadastrarEstudante(nascidoEm(LocalDate.of(2008, 12, 5))));
+    }
+
+    @Test
+    void adultoPodeSeCadastrar() {
+        cadastroPermitido();
+        assertDoesNotThrow(() -> service.cadastrarEstudante(nascidoEm(LocalDate.of(1990, 1, 1))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"2008-12-06", "2027-01-01"})
+    void menorDeDezoitoAnosOuDataFuturaImpedeCadastro(String nascimento) {
+        CampoInvalidoException erro = assertThrows(CampoInvalidoException.class,
+                () -> service.cadastrarEstudante(nascidoEm(LocalDate.parse(nascimento))));
+
+        assertEquals(400, erro.getStatusCode().value());
+        assertEquals("nascimento", erro.getCampo());
+        assertEquals("É preciso ter 18 anos ou mais para usar o Seed.", erro.getReason());
+        verify(estudanteRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void idadeUsaODiaDeBrasilia() {
+        AuthService meiaNoiteEmUtc = comRelogio(Instant.parse("2026-12-06T01:00:00Z"));
+
+        CampoInvalidoException erro = assertThrows(CampoInvalidoException.class,
+                () -> meiaNoiteEmUtc.cadastrarEstudante(nascidoEm(LocalDate.of(2008, 12, 6))));
+
+        assertEquals("nascimento", erro.getCampo());
     }
 
     @Test

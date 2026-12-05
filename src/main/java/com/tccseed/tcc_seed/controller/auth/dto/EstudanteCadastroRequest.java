@@ -50,7 +50,9 @@ public record EstudanteCadastroRequest(
         @Size(max = 30)
         String matricula,
     @Schema(
-            description = "Obrigatória. Data de nascimento do estudante no formato AAAA-MM-DD.",
+            description =
+                "Obrigatória. Data de nascimento do estudante no formato AAAA-MM-DD; o estudante"
+                    + " precisa ter 18 anos ou mais no dia do cadastro (horário de Brasília).",
             requiredMode = Schema.RequiredMode.REQUIRED,
             example = "2001-05-14")
         @NotNull
