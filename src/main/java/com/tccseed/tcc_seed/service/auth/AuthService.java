@@ -8,6 +8,7 @@ import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import com.tccseed.tcc_seed.domain.entity.Usuario;
 import com.tccseed.tcc_seed.domain.enums.TipoUsuario;
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.UsuarioRepository;
@@ -42,7 +43,8 @@ public class AuthService {
     validarEmailDisponivel(request.email());
     validarUsernameDisponivel(request.username());
     if (estudanteRepository.existsByMatricula(request.matricula().trim())) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Matrícula já cadastrada.");
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "matricula", "Esta matrícula já está cadastrada.");
     }
 
     Estudante estudante = new Estudante();
@@ -108,14 +110,16 @@ public class AuthService {
 
   private void validarUsernameDisponivel(String username) {
     if (usuarioRepository.existsByUsername(username.trim())) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Username já cadastrado.");
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "username", "Este usuário já está em uso.");
     }
   }
 
   private void validarEmailDisponivel(String emailRecebido) {
     String email = normalizarEmail(emailRecebido);
     if (usuarioRepository.existsByEmailIgnoreCase(email)) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado.");
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "email", "Este e-mail já está cadastrado.");
     }
   }
 

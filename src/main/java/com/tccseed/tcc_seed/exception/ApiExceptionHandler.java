@@ -26,6 +26,18 @@ public class ApiExceptionHandler {
     return ResponseEntity.badRequest().body(Map.of("status", 400, "errors", errors));
   }
 
+  @ExceptionHandler(CampoInvalidoException.class)
+  public ResponseEntity<Map<String, Object>> handleCampoInvalido(CampoInvalidoException exception) {
+    int status = exception.getStatusCode().value();
+    return ResponseEntity.status(status)
+        .body(
+            Map.of(
+                "status",
+                status,
+                "errors",
+                Map.of(exception.getCampo(), String.valueOf(exception.getReason()))));
+  }
+
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<Map<String, Object>> handleInvalidArgument() {
     return ResponseEntity.badRequest().body(Map.of("status", 400, "error", "Requisição inválida."));

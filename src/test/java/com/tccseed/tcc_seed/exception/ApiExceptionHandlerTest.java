@@ -30,6 +30,16 @@ class ApiExceptionHandlerTest {
     }
 
     @Test
+    void retornaCampoInvalidoNoMesmoFormatoDaValidacao() {
+        var response = handler.handleCampoInvalido(
+                new CampoInvalidoException(HttpStatus.CONFLICT, "username", "Este usuário já está em uso."));
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(Map.of("status", 409, "errors", Map.of("username", "Este usuário já está em uso.")),
+                response.getBody());
+    }
+
+    @Test
     void retornaMensagemGenericaParaArgumentoInvalido() {
         var response = handler.handleInvalidArgument();
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());

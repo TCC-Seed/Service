@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import java.time.LocalDate;
 import java.util.Optional;
 
@@ -79,10 +80,13 @@ class UsernameLoginTest {
                 null, null, new IesRequest("IES", null));
         var estudante = new EstudanteCadastroRequest("novo@example.com", " Joao ", "senha", "Nome", "123",
                 LocalDate.of(2000, 1, 1), "Brasil", 1L);
-        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
-                () -> service.cadastrarFuncionario(funcionario)).getStatusCode());
-        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
-                () -> service.cadastrarEstudante(estudante)).getStatusCode());
+        for (var erro : new CampoInvalidoException[]{
+                assertThrows(CampoInvalidoException.class, () -> service.cadastrarFuncionario(funcionario)),
+                assertThrows(CampoInvalidoException.class, () -> service.cadastrarEstudante(estudante))}) {
+            assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+            assertEquals("username", erro.getCampo());
+            assertEquals("Este usuário já está em uso.", erro.getReason());
+        }
         verifyNoInteractions(funcionarios, estudantes, ies, encoder);
     }
 

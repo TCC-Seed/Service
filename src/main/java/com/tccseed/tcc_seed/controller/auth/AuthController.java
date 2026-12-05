@@ -96,7 +96,9 @@ public class AuthController {
         content = @Content),
     @ApiResponse(
         responseCode = "409",
-        description = "E-mail, username ou matrícula já cadastrados.",
+        description =
+            "E-mail, username ou matrícula já cadastrados. O corpo traz errors com o campo"
+                + " repetido (email, username ou matricula) e a mensagem.",
         content = @Content)
   })
   @PostMapping("/cadastro/estudante")
@@ -131,7 +133,9 @@ public class AuthController {
         content = @Content),
     @ApiResponse(
         responseCode = "409",
-        description = "E-mail ou username já cadastrados.",
+        description =
+            "E-mail ou username já cadastrados. O corpo traz errors com o campo repetido"
+                + " (email ou username) e a mensagem.",
         content = @Content)
   })
   @io.swagger.v3.oas.annotations.parameters.RequestBody(

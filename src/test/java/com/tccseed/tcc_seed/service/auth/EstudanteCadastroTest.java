@@ -4,6 +4,7 @@ import com.tccseed.tcc_seed.controller.auth.dto.EstudanteCadastroRequest;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.Ies;
 import com.tccseed.tcc_seed.domain.enums.TipoUsuario;
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.UsuarioRepository;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -83,11 +85,45 @@ class EstudanteCadastroTest {
         when(usuarioRepository.existsByUsername("ana")).thenReturn(false);
         when(estudanteRepository.existsByMatricula("20260001")).thenReturn(true);
 
+        CampoInvalidoException error = assertThrows(CampoInvalidoException.class,
+                () -> service.cadastrarEstudante(request));
+
+        assertEquals(409, error.getStatusCode().value());
+        assertEquals("matricula", error.getCampo());
+        assertEquals("Esta matrícula já está cadastrada.", error.getReason());
+        verify(estudanteRepository, never()).saveAndFlush(any());
+        verifyNoInteractions(iesService, passwordEncoder);
+    }
+
+    @Test
+    void emailDuplicadoInformaOCampo() {
+        EstudanteCadastroRequest request = new EstudanteCadastroRequest(
+                "Ana@Example.com", "ana", "senha", "Ana Silva", "20260001",
+                LocalDate.of(2003, 2, 14), "Brasil", 3L);
+        when(usuarioRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(true);
+
+        CampoInvalidoException error = assertThrows(CampoInvalidoException.class,
+                () -> service.cadastrarEstudante(request));
+
+        assertEquals(409, error.getStatusCode().value());
+        assertEquals("email", error.getCampo());
+        assertEquals("Este e-mail já está cadastrado.", error.getReason());
+    }
+
+    @Test
+    void corridaNoBancoContinuaConflitoSemCampo() {
+        EstudanteCadastroRequest request = new EstudanteCadastroRequest(
+                "ana@example.com", "ana", "senha", "Ana Silva", "20260001",
+                LocalDate.of(2003, 2, 14), "Brasil", 3L);
+        when(passwordEncoder.encode("senha")).thenReturn("hash");
+        when(iesService.obterParaCadastroEstudante(3L)).thenReturn(new Ies());
+        when(estudanteRepository.saveAndFlush(any(Estudante.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicado"));
+
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> service.cadastrarEstudante(request));
 
         assertEquals(409, error.getStatusCode().value());
-        verify(estudanteRepository, never()).saveAndFlush(any());
-        verifyNoInteractions(iesService, passwordEncoder);
+        assertFalse(error instanceof CampoInvalidoException);
     }
 }
