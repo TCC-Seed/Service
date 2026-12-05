@@ -433,6 +433,24 @@ a [documentação do PostgreSQL](https://www.postgresql.org/docs/17/datatype-cha
 O script executa as alterações em uma única transação. Não dependa de `ddl-auto=update`
 para esta migração. Volumes novos já usam `VARCHAR` no DDL e não precisam executar o script.
 
+### Migração do aceite do aviso de privacidade
+
+O cadastro de estudante e de funcionário passa a exigir `versaoAvisoPrivacidade` (data
+AAAA-MM-DD do aviso aceito) e grava em `usuario` a versão e a data e hora do aceite, pelo relógio
+do servidor (ADR-0013). Contas criadas antes ficam com as duas colunas vazias.
+
+**Ordem obrigatória em um banco existente:** com a aplicação parada, execute o script como
+proprietário do schema **antes** de iniciar esta versão. A entidade passa a ler as duas colunas;
+sem elas, o login e o cadastro falham.
+
+```bash
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /opt/seed-db/migrations/0008-aceite-do-aviso-de-privacidade.sql'
+```
+
+O script pode ser reaplicado: as colunas são criadas apenas se faltarem. Para voltar à versão
+anterior, basta subir a imagem anterior; ela ignora as colunas, que podem ficar. Volumes novos já
+recebem as colunas no DDL.
+
 ## Auditoria de alterações
 
 `auditoria.registro` registra cada `INSERT`, `UPDATE` e `DELETE` das tabelas `ies`,

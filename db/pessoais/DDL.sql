@@ -66,6 +66,8 @@ CREATE TABLE USUARIO
     senha    TEXT         NOT NULL,
     tipo     TIPO_USUARIO NOT NULL,
     token    UUID         NOT NULL DEFAULT gen_random_uuid(),
+    aceite_privacidade_em    TIMESTAMPTZ,
+    versao_aviso_privacidade VARCHAR(10),
     CONSTRAINT pk_usuario PRIMARY KEY (id),
     CONSTRAINT uk_usuario_email UNIQUE (email),
     CONSTRAINT uk_usuario_username UNIQUE (username),

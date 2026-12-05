@@ -61,6 +61,20 @@ class AuthControllerTest {
     }
 
     @Test
+    void cadastroExigeAVersaoDoAvisoDePrivacidadeNoFormatoDeData() throws Exception {
+        String base = "{\"email\":\"ana@example.com\",\"username\":\"ana\",\"senha\":\"senha123\","
+                + "\"nome\":\"Ana\",\"matricula\":\"1\",\"nascimento\":\"2000-01-01\","
+                + "\"paisOrigem\":\"Brasil\",\"iesId\":1";
+        for (String json : new String[]{base + "}", base + ",\"versaoAvisoPrivacidade\":\"v1\"}",
+                base + ",\"versaoAvisoPrivacidade\":\" \"}"}) {
+            mvc.perform(post("/auth/cadastro/estudante").contentType(MediaType.APPLICATION_JSON).content(json))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.versaoAvisoPrivacidade").exists());
+        }
+        verifyNoInteractions(service);
+    }
+
+    @Test
     void rejeitaLoginAntigoENomeVazioOuLongoESenhaAusente() throws Exception {
         for (String json : new String[]{
                 "{\"email\":\"joao@example.com\",\"senha\":\"senha\"}",

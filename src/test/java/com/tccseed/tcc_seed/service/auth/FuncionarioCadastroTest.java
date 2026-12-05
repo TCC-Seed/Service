@@ -19,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -82,6 +83,18 @@ class FuncionarioCadastroTest {
     }
 
     @Test
+    void cadastroGuardaAVersaoEADataDoAceiteDoAviso() {
+        salvarFuncionario();
+        when(ies.criarParaCadastro(any())).thenReturn(new Ies());
+
+        service.cadastrarFuncionario(request(null, null, new IesRequest("IES", null)));
+
+        verify(funcionarios).saveAndFlush(argThat(f ->
+                "2026-12-05".equals(f.getVersaoAvisoPrivacidade())
+                        && OffsetDateTime.parse("2026-12-05T12:00:00-03:00").isEqual(f.getAceitePrivacidadeEm())));
+    }
+
+    @Test
     void cadastroVinculaFuncionarioExistenteComChave() {
         salvarFuncionario();
         Ies instituicao = new Ies();
@@ -102,6 +115,6 @@ class FuncionarioCadastroTest {
         });
     }
     private FuncionarioCadastroRequest request(Long id, String chave, IesRequest nova) {
-        return new FuncionarioCadastroRequest("a@example.com", "usuario", "senha", "Nome", "Formação", id, chave, nova);
+        return new FuncionarioCadastroRequest("a@example.com", "usuario", "senha", "Nome", "Formação", id, chave, nova, "2026-12-05");
     }
 }

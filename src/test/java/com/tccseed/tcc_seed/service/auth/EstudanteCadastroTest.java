@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -55,13 +56,25 @@ class EstudanteCadastroTest {
 
     private EstudanteCadastroRequest nascidoEm(LocalDate nascimento) {
         return new EstudanteCadastroRequest("ana@example.com", "ana", "senha", "Ana Silva", "20260001",
-                nascimento, "Brasil", 3L);
+                nascimento, "Brasil", 3L, "2026-12-05");
     }
 
     private void cadastroPermitido() {
         when(passwordEncoder.encode("senha")).thenReturn("hash");
         when(iesService.obterParaCadastroEstudante(3L)).thenReturn(new Ies());
         when(estudanteRepository.saveAndFlush(any(Estudante.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void cadastroGuardaAVersaoEADataDoAceiteDoAviso() {
+        cadastroPermitido();
+
+        service.cadastrarEstudante(nascidoEm(LocalDate.of(2000, 1, 1)));
+
+        verify(estudanteRepository).saveAndFlush(argThat(estudante ->
+                "2026-12-05".equals(estudante.getVersaoAvisoPrivacidade())
+                        && OffsetDateTime.parse("2026-12-05T12:00:00-03:00")
+                                .isEqual(estudante.getAceitePrivacidadeEm())));
     }
 
     @Test
@@ -102,7 +115,7 @@ class EstudanteCadastroTest {
     void cadastraEstudanteComCamposNormalizadosESenhaCodificada() {
         EstudanteCadastroRequest request = new EstudanteCadastroRequest(
                 " Ana@Example.com ", " ana ", "senha", " Ana Silva ", " 20260001 ",
-                LocalDate.of(2003, 2, 14), " Brasil ", 3L);
+                LocalDate.of(2003, 2, 14), " Brasil ", 3L, "2026-12-05");
         Ies ies = new Ies();
         ies.setId(3L);
         when(usuarioRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(false);
@@ -135,7 +148,7 @@ class EstudanteCadastroTest {
     void matriculaDuplicadaImpedeCadastro() {
         EstudanteCadastroRequest request = new EstudanteCadastroRequest(
                 "ana@example.com", "ana", "senha", "Ana Silva", "20260001",
-                LocalDate.of(2003, 2, 14), "Brasil", 3L);
+                LocalDate.of(2003, 2, 14), "Brasil", 3L, "2026-12-05");
         when(usuarioRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(false);
         when(usuarioRepository.existsByUsername("ana")).thenReturn(false);
         when(estudanteRepository.existsByMatricula("20260001")).thenReturn(true);
@@ -154,7 +167,7 @@ class EstudanteCadastroTest {
     void emailDuplicadoInformaOCampo() {
         EstudanteCadastroRequest request = new EstudanteCadastroRequest(
                 "Ana@Example.com", "ana", "senha", "Ana Silva", "20260001",
-                LocalDate.of(2003, 2, 14), "Brasil", 3L);
+                LocalDate.of(2003, 2, 14), "Brasil", 3L, "2026-12-05");
         when(usuarioRepository.existsByEmailIgnoreCase("ana@example.com")).thenReturn(true);
 
         CampoInvalidoException error = assertThrows(CampoInvalidoException.class,
@@ -169,7 +182,7 @@ class EstudanteCadastroTest {
     void corridaNoBancoContinuaConflitoSemCampo() {
         EstudanteCadastroRequest request = new EstudanteCadastroRequest(
                 "ana@example.com", "ana", "senha", "Ana Silva", "20260001",
-                LocalDate.of(2003, 2, 14), "Brasil", 3L);
+                LocalDate.of(2003, 2, 14), "Brasil", 3L, "2026-12-05");
         when(passwordEncoder.encode("senha")).thenReturn("hash");
         when(iesService.obterParaCadastroEstudante(3L)).thenReturn(new Ies());
         when(estudanteRepository.saveAndFlush(any(Estudante.class)))

@@ -1,0 +1,6 @@
+BEGIN;
+
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS aceite_privacidade_em TIMESTAMPTZ;
+ALTER TABLE usuario ADD COLUMN IF NOT EXISTS versao_aviso_privacidade VARCHAR(10);
+
+COMMIT;

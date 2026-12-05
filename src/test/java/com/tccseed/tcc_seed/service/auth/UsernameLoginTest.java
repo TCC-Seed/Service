@@ -87,9 +87,9 @@ class UsernameLoginTest {
     void usernameDuplicadoImpedeCadastroDosDoisTipos() {
         when(usuarios.existsByUsername("Joao")).thenReturn(true);
         var funcionario = new FuncionarioCadastroRequest("novo@example.com", " Joao ", "senha", "Nome", "Formação",
-                null, null, new IesRequest("IES", null));
+                null, null, new IesRequest("IES", null), "2026-12-05");
         var estudante = new EstudanteCadastroRequest("novo@example.com", " Joao ", "senha", "Nome", "123",
-                LocalDate.of(2000, 1, 1), "Brasil", 1L);
+                LocalDate.of(2000, 1, 1), "Brasil", 1L, "2026-12-05");
         for (var erro : new CampoInvalidoException[]{
                 assertThrows(CampoInvalidoException.class, () -> service.cadastrarFuncionario(funcionario)),
                 assertThrows(CampoInvalidoException.class, () -> service.cadastrarEstudante(estudante))}) {

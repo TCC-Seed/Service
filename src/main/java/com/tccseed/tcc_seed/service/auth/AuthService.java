@@ -17,6 +17,7 @@ import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import com.tccseed.tcc_seed.service.ies.IesService;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -56,6 +57,7 @@ public class AuthService {
     Estudante estudante = new Estudante();
     preencherCamposComuns(
         estudante, request.email(), request.username(), request.senha(), TipoUsuario.ESTUDANTE);
+    registrarAceiteDoAviso(estudante, request.versaoAvisoPrivacidade());
     estudante.setNome(request.nome().trim());
     estudante.setMatricula(request.matricula().trim());
     estudante.setNascimento(request.nascimento());
@@ -77,6 +79,7 @@ public class AuthService {
     Funcionario funcionario = new Funcionario();
     preencherCamposComuns(
         funcionario, request.email(), request.username(), request.senha(), TipoUsuario.FUNCIONARIO);
+    registrarAceiteDoAviso(funcionario, request.versaoAvisoPrivacidade());
     funcionario.setNome(request.nome().trim());
     funcionario.setFormacao(request.formacao().trim());
     funcionario.setIes(
@@ -143,6 +146,11 @@ public class AuthService {
     usuario.setSenha(passwordEncoder.encode(senha));
     usuario.setTipo(tipo);
     usuario.setToken(UUID.randomUUID());
+  }
+
+  private void registrarAceiteDoAviso(Usuario usuario, String versao) {
+    usuario.setVersaoAvisoPrivacidade(versao);
+    usuario.setAceitePrivacidadeEm(OffsetDateTime.now(clock));
   }
 
   private static String normalizarEmail(String email) {
