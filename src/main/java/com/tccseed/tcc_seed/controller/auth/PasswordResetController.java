@@ -25,7 +25,7 @@ public class PasswordResetController {
   public ResponseEntity<MessageResponse> forgotPassword(
       @Valid @RequestBody ForgotPasswordRequest request) {
     passwordResetService.requestPasswordReset(request.email());
-    return ResponseEntity.ok(new MessageResponse(PasswordResetService.FORGOT_PASSWORD_MESSAGE));
+    return ResponseEntity.ok(new MessageResponse(PasswordResetService.RECOVERY_REQUEST_MESSAGE));
   }
 
   @PostMapping("/reset-password")

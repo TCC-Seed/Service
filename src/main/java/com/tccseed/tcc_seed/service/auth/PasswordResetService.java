@@ -33,7 +33,7 @@ public class PasswordResetService {
   private static final Duration USED_TOKEN_RETENTION = Duration.ofDays(7);
   private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-  public static final String FORGOT_PASSWORD_MESSAGE =
+  public static final String RECOVERY_REQUEST_MESSAGE =
       "Se este email estiver cadastrado, enviaremos um link de recuperação.";
   public static final String RESET_SUCCESS_MESSAGE = "Senha redefinida com sucesso.";
 
