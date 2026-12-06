@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +17,7 @@ import com.tccseed.tcc_seed.domain.entity.Publicacao;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.PublicacaoRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.InOrder;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -36,6 +39,7 @@ class PublicacaoServiceTest {
   @Mock private PublicacaoRepository publicacaoRepository;
   @Mock private FuncionarioRepository funcionarioRepository;
   @Mock private EstudanteRepository estudanteRepository;
+  @Mock private AuditoriaService auditoriaService;
   private PublicacaoService service;
   private final Long id = 1L;
   private final PublicacaoRequest request =
@@ -46,7 +50,8 @@ class PublicacaoServiceTest {
   @BeforeEach
   void preparar() {
     service =
-        new PublicacaoService(publicacaoRepository, funcionarioRepository, estudanteRepository);
+        new PublicacaoService(
+            publicacaoRepository, funcionarioRepository, estudanteRepository, auditoriaService);
   }
 
   @Test
@@ -98,6 +103,9 @@ class PublicacaoServiceTest {
 
     assertEquals(List.of("Evento"), response.categorias());
     verify(publicacaoRepository).save(any(Publicacao.class));
+    InOrder ordem = inOrder(auditoriaService, publicacaoRepository);
+    ordem.verify(auditoriaService).identificarUsuario(funcionario);
+    ordem.verify(publicacaoRepository).save(any(Publicacao.class));
   }
 
   @Test
@@ -168,6 +176,9 @@ class PublicacaoServiceTest {
 
     assertEquals("Título", response.titulo());
     verify(publicacaoRepository).save(publicacao);
+    InOrder ordem = inOrder(auditoriaService, publicacaoRepository);
+    ordem.verify(auditoriaService).identificarUsuario(funcionario);
+    ordem.verify(publicacaoRepository).save(publicacao);
   }
 
   @Test
@@ -194,6 +205,9 @@ class PublicacaoServiceTest {
 
     service.excluir(id, TOKEN);
     verify(publicacaoRepository).delete(publicacao);
+    InOrder ordem = inOrder(auditoriaService, publicacaoRepository);
+    ordem.verify(auditoriaService).identificarUsuario(funcionario);
+    ordem.verify(publicacaoRepository).delete(publicacao);
 
     when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario(8L)));
     ResponseStatusException exception =

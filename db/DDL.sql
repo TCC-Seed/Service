@@ -60,12 +60,12 @@ CREATE TABLE EVENTO_IES
 
 CREATE TABLE USUARIO
 (
-    id       SERIAL       NOT NULL,
-    email    EMAIL        NOT NULL,
-    username VARCHAR(50)  NOT NULL,
-    senha    TEXT         NOT NULL,
-    tipo     TIPO_USUARIO NOT NULL,
-    token    UUID         NOT NULL DEFAULT gen_random_uuid(),
+    id                       SERIAL       NOT NULL,
+    email                    EMAIL        NOT NULL,
+    username                 VARCHAR(50)  NOT NULL,
+    senha                    TEXT         NOT NULL,
+    tipo                     TIPO_USUARIO NOT NULL,
+    token                    UUID         NOT NULL DEFAULT gen_random_uuid(),
     aceite_privacidade_em    TIMESTAMPTZ,
     versao_aviso_privacidade VARCHAR(10),
     CONSTRAINT pk_usuario PRIMARY KEY (id),
@@ -77,7 +77,7 @@ CREATE TABLE USUARIO
 CREATE TABLE password_reset_token
 (
     id         BIGSERIAL PRIMARY KEY,
-    user_id    INTEGER NOT NULL,
+    user_id    INTEGER     NOT NULL,
     token_hash VARCHAR(64) NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,
     used_at    TIMESTAMPTZ,
@@ -85,7 +85,6 @@ CREATE TABLE password_reset_token
     CONSTRAINT fk_password_reset_token_usuario FOREIGN KEY (user_id)
         REFERENCES USUARIO (id) ON DELETE CASCADE
 );
-CREATE INDEX idx_password_reset_token_user_id ON password_reset_token (user_id);
 
 CREATE TABLE ESTUDANTE
 (
@@ -144,10 +143,10 @@ CREATE TABLE FORMULARIO_BASE
 
 CREATE TABLE FORMULARIO_PERSONALIZADO
 (
-    id                       SERIAL       NOT NULL,
-    titulo                   VARCHAR(100) NOT NULL,
-    id_ies                   SMALLINT     NOT NULL,
-    criado_em                TIMESTAMP    NOT NULL DEFAULT now(),
+    id        SERIAL       NOT NULL,
+    titulo    VARCHAR(100) NOT NULL,
+    id_ies    SMALLINT     NOT NULL,
+    criado_em TIMESTAMP    NOT NULL DEFAULT now(),
     CONSTRAINT pk_formulario_personalizado PRIMARY KEY (id),
     CONSTRAINT fk_formulario_personalizado_ies FOREIGN KEY (id_ies)
         REFERENCES IES (id)
@@ -217,10 +216,7 @@ CREATE TABLE CATEGORIA_PUBLICACAO
         REFERENCES PUBLICACAO (id) ON DELETE CASCADE
 );
 
-CREATE SCHEMA auditoria;
-REVOKE ALL ON SCHEMA auditoria FROM PUBLIC;
-
-CREATE TABLE auditoria.registro
+CREATE TABLE public.auditoria
 (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     ocorrido_em        TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
@@ -239,16 +235,18 @@ CREATE TABLE auditoria.registro
         OR (origem <> 'usuario' AND usuario_id IS NULL AND username IS NULL))
 );
 
-CREATE INDEX registro_tabela_id_idx ON auditoria.registro (schema_tabela, tabela, (registro_id ->> 'id'), id);
-CREATE INDEX registro_usuario_data_idx ON auditoria.registro (usuario_id, ocorrido_em);
-CREATE INDEX registro_data_idx ON auditoria.registro (ocorrido_em);
-REVOKE ALL ON ALL TABLES IN SCHEMA auditoria FROM PUBLIC;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA auditoria FROM PUBLIC;
+CREATE INDEX auditoria_tabela_id_idx ON public.auditoria (schema_tabela, tabela, (registro_id ->> 'id'), id);
+CREATE INDEX auditoria_chave_idx ON public.auditoria USING GIN (registro_id jsonb_path_ops);
+CREATE INDEX auditoria_usuario_data_idx ON public.auditoria (usuario_id, ocorrido_em);
+CREATE INDEX auditoria_data_idx ON public.auditoria (ocorrido_em);
+REVOKE ALL ON public.auditoria FROM PUBLIC;
+REVOKE ALL ON SEQUENCE public.auditoria_id_seq FROM PUBLIC;
 
 
 -----------------------------------------------------------
 -- Índices
 
+CREATE INDEX idx_password_reset_token_user_id ON password_reset_token (user_id);
 CREATE INDEX idx_estudante_id_ies ON ESTUDANTE (id_ies);
 CREATE INDEX idx_funcionario_id_ies ON FUNCIONARIO (id_ies);
 CREATE INDEX idx_evento_ies_id_evento ON EVENTO_IES (id_evento);

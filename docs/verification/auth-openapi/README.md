@@ -55,3 +55,10 @@ para identificar e atualizar o container foi recusada pelo usuário. Portanto, n
 reinício do processo nem confirmação das melhorias no servidor já em execução.
 O diagnóstico inicial usou a aplicação real; a verificação das alterações usou o contexto
 Spring Boot de teste, sem banco. A interface visual do Swagger não foi inspecionada.
+
+Este é um registro histórico da verificação original. Os arquivos `before.json` e
+`after.json` são snapshots daquele trabalho, não a especificação atual completa:
+o contrato de cadastro foi ampliado depois para exigir `versaoAvisoPrivacidade`.
+As descrições atuais dos DTOs estão nas anotações `@Schema` dos records de
+`controller/auth/dto`; a documentação atual deve ser regenerada pelo teste
+`AuthOpenApiTest` antes de usar os snapshots como referência de contrato.

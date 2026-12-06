@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -14,6 +15,7 @@ import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.FormularioBase;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FormularioBaseRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -33,6 +36,7 @@ class FormularioBaseEstudanteServiceTest {
   @Mock private EstudanteRepository estudanteRepository;
   @Mock private FormularioBaseRepository formularioRepository;
   @Mock private FormularioBaseConsultaService consultaService;
+  @Mock private AuditoriaService auditoriaService;
   private final FormularioBaseResponseMapper mapper = new FormularioBaseResponseMapper();
   private FormularioBaseEstudanteService service;
 
@@ -40,7 +44,7 @@ class FormularioBaseEstudanteServiceTest {
   void setUp() {
     service =
         new FormularioBaseEstudanteService(
-            estudanteRepository, formularioRepository, consultaService, mapper);
+            estudanteRepository, formularioRepository, consultaService, mapper, auditoriaService);
   }
 
   @Test
@@ -81,6 +85,9 @@ class FormularioBaseEstudanteServiceTest {
     assertEquals(LocalDate.now(), captor.getValue().getDataPreenchimento());
     assertEquals("nota", captor.getValue().getAnotacao());
     assertTrue(captor.getValue().isSecaoAcess());
+    InOrder ordem = inOrder(auditoriaService, formularioRepository);
+    ordem.verify(auditoriaService).identificarUsuario(estudante);
+    ordem.verify(formularioRepository).save(any(FormularioBase.class));
   }
 
   @Test
@@ -141,6 +148,9 @@ class FormularioBaseEstudanteServiceTest {
     assertTrue(formulario.isSecaoAcess());
     assertEquals("nota", formulario.getAnotacao());
     verify(formularioRepository).save(formulario);
+    InOrder ordem = inOrder(auditoriaService, formularioRepository);
+    ordem.verify(auditoriaService).identificarUsuario(estudante);
+    ordem.verify(formularioRepository).save(formulario);
   }
 
   @Test
@@ -155,6 +165,9 @@ class FormularioBaseEstudanteServiceTest {
     service.excluir(TOKEN, 99L);
 
     verify(formularioRepository).delete(formulario);
+    InOrder ordem = inOrder(auditoriaService, formularioRepository);
+    ordem.verify(auditoriaService).identificarUsuario(estudante);
+    ordem.verify(formularioRepository).delete(formulario);
     when(formularioRepository.findOwnedById(99L, 42L)).thenReturn(Optional.empty());
     ResponseStatusException exception =
         assertThrows(ResponseStatusException.class, () -> service.excluir(TOKEN, 99L));

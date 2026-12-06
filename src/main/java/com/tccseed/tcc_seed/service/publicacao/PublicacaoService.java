@@ -8,6 +8,7 @@ import com.tccseed.tcc_seed.domain.entity.Publicacao;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.PublicacaoRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,6 +27,7 @@ public class PublicacaoService {
   private final PublicacaoRepository publicacaoRepository;
   private final FuncionarioRepository funcionarioRepository;
   private final EstudanteRepository estudanteRepository;
+  private final AuditoriaService auditoriaService;
 
   public PublicacaoResponse criar(PublicacaoRequest request, UUID token, String role) {
     if (!"ROLE_FUNCIONARIO".equals(role)) {
@@ -34,6 +36,7 @@ public class PublicacaoService {
     }
 
     Funcionario funcionarioAutenticado = funcionarioAutenticado(token);
+    auditoriaService.identificarUsuario(funcionarioAutenticado);
     Publicacao publicacao = new Publicacao();
     preencher(
         publicacao,
@@ -66,6 +69,7 @@ public class PublicacaoService {
     Funcionario funcionarioAutenticado = funcionarioAutenticado(token);
     Publicacao publicacao = buscarParaAlteracao(id);
     validarMesmaIes(funcionarioAutenticado, publicacao);
+    auditoriaService.identificarUsuario(funcionarioAutenticado);
     preencher(
         publicacao,
         request.titulo(),
@@ -79,6 +83,7 @@ public class PublicacaoService {
     Funcionario funcionarioAutenticado = funcionarioAutenticado(token);
     Publicacao publicacao = buscarParaAlteracao(id);
     validarMesmaIes(funcionarioAutenticado, publicacao);
+    auditoriaService.identificarUsuario(funcionarioAutenticado);
     publicacaoRepository.delete(publicacao);
   }
 

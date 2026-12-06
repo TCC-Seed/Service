@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -25,6 +26,7 @@ import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.ItemRespostaFormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.repository.PerguntaFormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.repository.RespostaFormularioPersonalizadoRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +34,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.stubbing.Answer;
@@ -51,6 +54,7 @@ class RespostaFormularioPersonalizadoServiceTest {
   @Mock ItemRespostaFormularioPersonalizadoRepository itemRepository;
   @Mock PerguntaFormularioPersonalizadoRepository perguntaRepository;
   @Mock FormularioPersonalizadoService formularioService;
+  @Mock AuditoriaService auditoriaService;
 
   @InjectMocks RespostaFormularioPersonalizadoService service;
 
@@ -93,6 +97,10 @@ class RespostaFormularioPersonalizadoServiceTest {
     assertNotNull(response.dataPreenchimento());
     assertFalse(response.preenchida());
     verify(itemRepository).save(any());
+    InOrder ordem = inOrder(auditoriaService, respostaRepository, itemRepository);
+    ordem.verify(auditoriaService).identificarUsuario(estudante);
+    ordem.verify(respostaRepository).save(any(RespostaFormularioPersonalizado.class));
+    ordem.verify(itemRepository).save(any());
   }
 
   @Test
@@ -191,6 +199,10 @@ class RespostaFormularioPersonalizadoServiceTest {
     assertEquals(41L, result.id());
     verify(itemRepository).deleteByRespostaFormularioId(41L);
     verify(itemRepository).save(any());
+    InOrder ordem = inOrder(auditoriaService, itemRepository);
+    ordem.verify(auditoriaService).identificarUsuario(estudante);
+    ordem.verify(itemRepository).deleteByRespostaFormularioId(41L);
+    ordem.verify(itemRepository).save(any());
   }
 
   @Test
@@ -214,6 +226,9 @@ class RespostaFormularioPersonalizadoServiceTest {
     service.excluirMinhaResposta(22L, 41L, TOKEN);
 
     verify(respostaRepository).delete(resposta);
+    InOrder ordem = inOrder(auditoriaService, respostaRepository);
+    ordem.verify(auditoriaService).identificarUsuario(estudante);
+    ordem.verify(respostaRepository).delete(resposta);
   }
 
   @Test

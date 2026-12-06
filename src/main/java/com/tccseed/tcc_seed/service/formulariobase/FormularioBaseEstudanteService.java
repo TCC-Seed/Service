@@ -7,6 +7,7 @@ import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.FormularioBase;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FormularioBaseRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class FormularioBaseEstudanteService {
   private final FormularioBaseRepository formularioRepository;
   private final FormularioBaseConsultaService consultaService;
   private final FormularioBaseResponseMapper mapper;
+  private final AuditoriaService auditoriaService;
 
   @Transactional(readOnly = true)
   public FormularioBasePageResponse<FormularioBaseEstudanteResponse> listar(
@@ -47,6 +49,7 @@ public class FormularioBaseEstudanteService {
 
   public FormularioBaseEstudanteResponse criar(UUID tokenEstudante, FormularioBaseRequest request) {
     Estudante estudante = estudante(tokenEstudante);
+    auditoriaService.identificarUsuario(estudante);
     FormularioBase formulario = new FormularioBase();
     formulario.setEstudante(estudante);
     formulario.setDataPreenchimento(LocalDate.now());
@@ -58,6 +61,7 @@ public class FormularioBaseEstudanteService {
       UUID tokenEstudante, Long id, FormularioBaseRequest request) {
     Estudante estudante = estudante(tokenEstudante);
     FormularioBase formulario = formulario(id, estudante.getId());
+    auditoriaService.identificarUsuario(estudante);
     mapper.atualizar(formulario, request);
     return mapper.estudanteDetalhe(formularioRepository.save(formulario));
   }
@@ -65,6 +69,7 @@ public class FormularioBaseEstudanteService {
   public void excluir(UUID tokenEstudante, Long id) {
     Estudante estudante = estudante(tokenEstudante);
     FormularioBase formulario = formulario(id, estudante.getId());
+    auditoriaService.identificarUsuario(estudante);
     formularioRepository.delete(formulario);
   }
 

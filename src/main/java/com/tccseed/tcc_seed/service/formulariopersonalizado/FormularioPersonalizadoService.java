@@ -16,6 +16,7 @@ import com.tccseed.tcc_seed.repository.FormularioPerguntaRepository;
 import com.tccseed.tcc_seed.repository.FormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.RespostaFormularioPersonalizadoRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -42,9 +43,11 @@ public class FormularioPersonalizadoService {
   private final RespostaFormularioPersonalizadoRepository respostaRepository;
   private final FuncionarioRepository funcionarioRepository;
   private final EstudanteRepository estudanteRepository;
+  private final AuditoriaService auditoriaService;
 
   public FormularioResponse criar(FormularioRequest request, String token) {
     Funcionario funcionario = funcionario(token);
+    auditoriaService.identificarUsuario(funcionario);
     List<PerguntaFormularioPersonalizado> perguntas =
         perguntaService.resolvePerguntas(request.perguntas());
     FormularioPersonalizado formulario = new FormularioPersonalizado();
@@ -72,7 +75,9 @@ public class FormularioPersonalizadoService {
   }
 
   public FormularioResponse atualizar(Long id, FormularioRequest request, String token) {
-    Long iesId = funcionario(token).getIes().getId();
+    Funcionario funcionario = funcionario(token);
+    auditoriaService.identificarUsuario(funcionario);
+    Long iesId = funcionario.getIes().getId();
     FormularioPersonalizado formulario = formularioDetalhado(id, iesId);
     List<PerguntaFormularioPersonalizado> novas =
         perguntaService.resolvePerguntas(request.perguntas());
@@ -96,7 +101,9 @@ public class FormularioPersonalizadoService {
   }
 
   public void excluir(Long id, String token) {
-    Long iesId = funcionario(token).getIes().getId();
+    Funcionario funcionario = funcionario(token);
+    auditoriaService.identificarUsuario(funcionario);
+    Long iesId = funcionario.getIes().getId();
     FormularioPersonalizado formulario =
         formularioRepository
             .findByIdAndIesId(id, iesId)

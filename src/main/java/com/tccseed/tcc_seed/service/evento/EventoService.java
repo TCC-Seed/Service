@@ -4,11 +4,13 @@ import com.tccseed.tcc_seed.controller.evento.dto.EventoAtualizacaoRequest;
 import com.tccseed.tcc_seed.controller.evento.dto.EventoCriacaoRequest;
 import com.tccseed.tcc_seed.controller.evento.dto.EventoResponse;
 import com.tccseed.tcc_seed.domain.entity.Evento;
+import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import com.tccseed.tcc_seed.domain.entity.Ies;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.EventoRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.IesRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,6 +30,7 @@ public class EventoService {
   private final FuncionarioRepository funcionarioRepository;
   private final EstudanteRepository estudanteRepository;
   private final IesRepository iesRepository;
+  private final AuditoriaService auditoriaService;
 
   public EventoResponse criar(EventoCriacaoRequest request, UUID token, String role) {
     exigirFuncionario(role);
@@ -41,6 +44,7 @@ public class EventoService {
                         HttpStatus.FORBIDDEN, "IES do funcionário não encontrada."));
 
     Evento evento = new Evento();
+    auditoriaService.identificarUsuario(autorFuncionario(token));
     preencher(evento, request);
     evento.setIes(Set.of(ies));
     return EventoResponse.from(eventoRepository.save(evento));
@@ -71,6 +75,7 @@ public class EventoService {
     exigirVinculoComEvento(evento, iesDoFuncionario);
     Set<Ies> iesNovas = validarIes(request.iesIds(), iesDoFuncionario);
 
+    auditoriaService.identificarUsuario(autorFuncionario(token));
     preencher(evento, request);
     evento.setIes(iesNovas);
     return EventoResponse.from(eventoRepository.save(evento));
@@ -81,6 +86,7 @@ public class EventoService {
     Long iesDoFuncionario = iesDoFuncionario(token);
     Evento evento = buscarParaAlteracao(id);
     exigirVinculoComEvento(evento, iesDoFuncionario);
+    auditoriaService.identificarUsuario(autorFuncionario(token));
     eventoRepository.delete(evento);
   }
 
@@ -174,6 +180,12 @@ public class EventoService {
             () ->
                 new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "A operação exige um funcionário autenticado."));
+  }
+
+  private Funcionario autorFuncionario(UUID token) {
+    return funcionarioRepository
+        .findByToken(token)
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
   }
 
   private void exigirFuncionario(String role) {

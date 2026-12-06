@@ -78,7 +78,7 @@ Ou, sem o Makefile:
 docker compose up --build
 ```
 
-O PostgreSQL executa `db/pessoais/DDL.sql`, `db/pessoais/ROLE.sql` e `db/pessoais/triggers.sql` automaticamente ao inicializar um volume de dados novo. Os scripts não são reaplicados a um volume já inicializado, para preservar os dados existentes.
+O PostgreSQL executa `db/DDL.sql`, `db/ROLE.sql` e `db/triggers.sql` automaticamente ao inicializar um volume de dados novo. Os scripts não são reaplicados a um volume já inicializado, para preservar os dados existentes.
 
 O `ROLE.sql` usa o comando `\getenv` do `psql` para ler `SPRING_DATASOURCE_PASSWORD`
 diretamente do ambiente e rejeita senha ausente ou vazia. Não é necessário um arquivo
@@ -379,7 +379,7 @@ O e-mail continua obrigatório no cadastro, mas não é usado para autenticar.
 Os DTOs de autenticação documentam cada campo e sua obrigatoriedade no Swagger,
 incluindo a escolha entre `novaIes` e o par `iesId`/`chaveIes`.
 
-Em bancos existentes, execute `db/pessoais/migrations/0002-username-unico.sql`
+Em bancos existentes, execute `db/migrations`
 antes de iniciar esta versão. O script interrompe a migração caso existam usernames
 vazios ou duplicados após remover espaços externos; esses cadastros precisam ser
 regularizados. Volumes novos já recebem a restrição no DDL.
@@ -388,7 +388,7 @@ regularizados. Volumes novos já recebem a restrição no DDL.
 ### Migração do vínculo obrigatório do funcionário
 
 Com a aplicação parada, aplique as migrações pendentes em ordem e execute
-`db/pessoais/migrations/0003-funcionario-ies-obrigatoria.sql` como proprietário do schema
+`db/migrations` como proprietário do schema
 antes de iniciar esta versão. Não reaplique migrações já concluídas. O DDL de volumes novos
 já contém `funcionario.ies_id NOT NULL`, sua FK e o índice.
 
@@ -413,7 +413,7 @@ pelos fluxos transacionais da aplicação; a FK garante no banco que funcionári
 ### Migração do vínculo obrigatório do estudante
 
 Após a migração 0003, com a aplicação parada, execute como proprietário do schema
-`db/pessoais/migrations/0004-estudante-ies-obrigatoria.sql`. Ela move o vínculo único de
+`db/migrations`. Ela move o vínculo único de
 cada estudante de `usuario_ies` para `estudante.ies_id NOT NULL`, cria a FK e o índice,
 e remove a tabela intermediária já sem uso. Não execute migrações legadas em volumes
 novos criados com o DDL atual.
@@ -427,7 +427,7 @@ e o script de remoção de tabelas foram ajustados ao modelo com duas FKs obriga
 ### Migração de CHAR para VARCHAR
 
 Após a migração 0004, com a aplicação parada, execute como proprietário do schema
-`db/pessoais/migrations/0005-char-para-varchar.sql` antes de iniciar esta versão.
+`db/migrations` antes de iniciar esta versão.
 Ela converte `ies.regiao_administrativa`, `usuario.username`, `estudante.matricula`
 e `estudante.pais_origem` para `VARCHAR`, preservando os limites de 100, 50, 30 e 50
 caracteres, respectivamente, além da unicidade e da obrigatoriedade existentes.
@@ -457,20 +457,22 @@ recebem as colunas no DDL.
 
 ## Auditoria de alterações
 
-`auditoria.registro` registra cada `INSERT`, `UPDATE` e `DELETE` das tabelas `ies`,
-`usuario`, `estudante` e `funcionario`, incluindo operações em cascata. O histórico
+`public.auditoria` registra cada `INSERT`, `UPDATE` e `DELETE` de todas as 16 tabelas
+de negócio atuais, inclusive associações e operações em cascata. A própria tabela
+`public.auditoria` não é auditada para evitar recursão. O histórico
 contém tabela, identificador do registro, operação, instante com fuso (`TIMESTAMPTZ`),
 identificador de transação, origem, autor e valores anteriores e novos em JSONB.
-O instante é o da execução do trigger, não o horário de commit. A exibição usa o
-fuso da sessão do DBA.
+`registro_id` contém todas as colunas da chave primária, inclusive as chaves compostas.
+O instante é o da execução do trigger, não o horário de commit. A exibição usa o fuso
+da sessão do DBA.
 
-A tabela e seus índices estão em `db/pessoais/DDL.sql`; a função e todos os triggers
-estão em `db/pessoais/triggers.sql`. As permissões estão em `db/pessoais/ROLE.sql`.
-Os campos são selecionados explicitamente nos triggers. Senha/hash, token do usuário
-e chave de vínculo da IES nunca entram nos snapshots. Alterações apenas nesses campos
-também geram eventos, mas não revelam seus valores. Novas tabelas precisam de triggers
-na migração correspondente; novas colunas precisam passar pela revisão da lista de
-campos permitidos antes de serem incluídas no histórico.
+A tabela e seus índices estão em `db/DDL.sql`; a função e todos os triggers
+estão em `db/triggers.sql`. As permissões estão em `db/ROLE.sql`.
+Os snapshots incluem todas as colunas, inclusive hashes de senha, tokens e chave de
+vínculo da IES. Acesso restrito ao DBA é essencial para proteger esses valores
+históricos. Novas tabelas de negócio precisam incluir trigger e teste de auditoria na
+migração correspondente; a suíte SQL falha se o conjunto de tabelas públicas mudar sem
+atualizar a cobertura.
 
 A aplicação informa somente a autoria, na mesma conexão e transação do Hibernate,
 por `AuditoriaService`: usuário já autenticado e autorizado, ou `cadastro_publico`.
@@ -497,52 +499,47 @@ Os objetos devem pertencer ao DBA, nunca à role da aplicação. Uma falha na au
 cancela a alteração de negócio; rollback também remove o log. A exclusão da conta
 do autor não remove nem invalida sua identificação histórica.
 
-### Aplicação em banco existente
+### Bancos existentes
 
-Com a aplicação parada e as migrações anteriores já concluídas, execute **uma vez**
-como DBA antes de iniciar a nova versão. Atualize o container PostgreSQL para montar
-`db/pessoais` em `/opt/seed-db` (o volume de dados é preservado):
+Os scripts atuais `DDL.sql`, `ROLE.sql` e `triggers.sql` inicializam bancos novos.
+Uma migração para bancos que ainda usam o formato antigo `auditoria.registro` não
+está incluída: `db/migrations/0006-auditoria.sql` permanece legada e não deve ser
+executada junto com a função atual `public.registrar_auditoria()`. Bancos que já
+aplicaram a migração antiga mantêm o histórico em `auditoria.registro`; mover esse
+histórico e substituir os triggers exige uma migração própria. A auditoria não cria
+histórico retroativo.
 
-```bash
-docker compose up -d postgres
-docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /opt/seed-db/migrations/0006-auditoria.sql'
-```
-
-A migração cria apenas a estrutura que falta no banco legado, aplica as restrições
-de acesso e inclui `../triggers.sql` com `\ir`, tudo na mesma transação. Execute-a
-por arquivo (`-f`), mantendo a estrutura de diretórios; não a envie pela entrada padrão.
-Volumes novos executam somente `DDL.sql`, `ROLE.sql` e `triggers.sql`, nessa ordem.
-Não execute a migração 0006 nesses volumes nem em bancos onde ela já foi aplicada.
-A auditoria não cria histórico retroativo.
 Não há limpeza automática; a retenção de dados pessoais deve ser definida antes
-de produção. O `db/pessoais/DELETE.sql` remove as tabelas de negócio e também
-a tabela de auditoria com todo o histórico, sua função e seu schema, na mesma transação.
+de produção. O `db/DELETE.sql` remove as tabelas de negócio e também
+a tabela de auditoria com todo o histórico e sua função, na mesma transação.
 
 Como DBA, consulte, por exemplo:
 
 ```sql
 SELECT ocorrido_em, tabela, registro_id, operacao, origem, usuario_id, username,
        conta_banco, valores_anteriores, valores_novos
-FROM auditoria.registro
+FROM public.auditoria
 ORDER BY id DESC
 LIMIT 100;
 ```
 
 ### Validação da auditoria
 
-Em um PostgreSQL 17 **de testes**, com `DDL.sql`, `ROLE.sql` e `triggers.sql` aplicados
-(ou atualizado pela migração 0006),
+Em um PostgreSQL 17 **de testes**, com `DDL.sql`, `ROLE.sql` e `triggers.sql` aplicados,
 execute como superusuário:
 
 ```bash
-psql -v ON_ERROR_STOP=1 -d seed_teste -f db/pessoais/tests/auditoria.sql
+psql -v ON_ERROR_STOP=1 -d seed_teste -f db/tests/auditoria.sql
 mvn compile
 mvn -Dtest=JwtAuthenticationTest,IesServiceTest,FuncionarioCadastroTest,IesControllerTest,UsernameLoginTest,AuthControllerTest test
 ```
 
-O SQL verifica cobertura das quatro tabelas, segredos omitidos, autoria, cascatas,
-rollback, falha obrigatória sem autoria ou sem auditoria e negação das permissões
-da aplicação. Os dados de teste são revertidos; as sequências podem avançar.
+O SQL verifica `INSERT`, `UPDATE` e `DELETE` em cada tabela de negócio, snapshots
+completos, chaves primárias compostas, inclusão de credenciais, autoria, rollback,
+falha obrigatória sem autoria ou sem auditoria e negação das permissões da aplicação.
+Os dados de teste são revertidos; as sequências podem avançar. A migração 0006 não foi
+atualizada nesta entrega; bancos legados mantêm a cobertura nela definida até uma
+migração posterior.
 
 ## Sessão, proteção CSRF e redefinição de senha
 

@@ -77,7 +77,7 @@ _Evitar_: categoria global, tipo de publicação
 ## Histórico de alterações
 
 **Registro de auditoria do Seed**:
-Registro de uma criação, alteração ou exclusão de dados do Seed, com autoria, data e hora e valores anteriores e novos, sem credenciais de acesso.
+Registro de uma criação, alteração ou exclusão de dados do Seed, com autoria, data e hora e todos os valores anteriores e novos, inclusive credenciais armazenadas.
 _Evitar_: registro de autenticação, histórico de login
 
 ## Formulários personalizados

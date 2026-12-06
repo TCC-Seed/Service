@@ -84,6 +84,9 @@ public class PasswordResetService {
   }
 
   private void criarTokenEPublicarEmail(Usuario usuario) {
+    // Solicitação de recuperação é pública e não comprova que o solicitante controla a conta.
+    // O contexto precisa ser definido antes da invalidação e da criação dos tokens auditados.
+    auditoriaService.identificarCadastroPublico();
     Instant now = clock.instant();
     tokenRepository.invalidateActiveForUser(usuario, now);
 
@@ -105,6 +108,8 @@ public class PasswordResetService {
   @Scheduled(cron = "0 0 3 * * *")
   @Transactional
   public void removeExpiredAndOldUsedTokens() {
+    // A limpeza agendada é uma mutação iniciada pelo sistema, sem usuário autenticado.
+    auditoriaService.identificarCadastroPublico();
     Instant now = clock.instant();
     tokenRepository.deleteExpiredOrOldUsed(now, now.minus(USED_TOKEN_RETENTION));
   }

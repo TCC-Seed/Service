@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +20,7 @@ import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.EventoRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.IesRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.InOrder;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -40,13 +43,18 @@ class EventoServiceTest {
   @Mock private FuncionarioRepository funcionarioRepository;
   @Mock private EstudanteRepository estudanteRepository;
   @Mock private IesRepository iesRepository;
+  @Mock private AuditoriaService auditoriaService;
   private EventoService service;
 
   @BeforeEach
   void preparar() {
     service =
         new EventoService(
-            eventoRepository, funcionarioRepository, estudanteRepository, iesRepository);
+            eventoRepository,
+            funcionarioRepository,
+            estudanteRepository,
+            iesRepository,
+            auditoriaService);
   }
 
   @Test
@@ -98,6 +106,8 @@ class EventoServiceTest {
   @Test
   void funcionarioCriaEventoNaPropriaIes() {
     when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    Funcionario funcionario = funcionario(7L);
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario));
     when(iesRepository.findById(7L)).thenReturn(Optional.of(ies(7L)));
     when(eventoRepository.save(any(Evento.class))).thenAnswer(invocation -> invocation.getArgument(0));
     EventoCriacaoRequest request =
@@ -107,6 +117,9 @@ class EventoServiceTest {
 
     assertEquals(List.of("Feira"), response.categorias());
     assertEquals(List.of(7L), response.iesIds());
+    InOrder ordem = inOrder(auditoriaService, eventoRepository);
+    ordem.verify(auditoriaService).identificarUsuario(funcionario);
+    ordem.verify(eventoRepository).save(any(Evento.class));
   }
 
   @Test
@@ -127,6 +140,7 @@ class EventoServiceTest {
   @Test
   void criacaoRejeitaListaDeCategoriasInvalida() {
     when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario(7L)));
     when(iesRepository.findById(7L)).thenReturn(Optional.of(ies(7L)));
 
     ResponseStatusException missing =
@@ -173,6 +187,8 @@ class EventoServiceTest {
   @Test
   void atualizarValidaVinculosIesECategorias() {
     when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    Funcionario funcionario = funcionario(7L);
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario));
     Evento evento = evento(Set.of(ies(7L)));
     when(eventoRepository.findComCategoriasEInstituicoesPorId(1L)).thenReturn(Optional.of(evento));
     when(iesRepository.findAllById(Set.of(7L))).thenReturn(List.of(ies(7L)));
@@ -181,6 +197,9 @@ class EventoServiceTest {
         new EventoAtualizacaoRequest(LocalDate.now(), null, null, "Atualizado", List.of("  Feira  "), List.of(7L));
 
     assertEquals(List.of("Feira"), service.atualizar(1L, valid, TOKEN, "ROLE_FUNCIONARIO").categorias());
+    InOrder ordem = inOrder(auditoriaService, eventoRepository);
+    ordem.verify(auditoriaService).identificarUsuario(funcionario);
+    ordem.verify(eventoRepository).save(any(Evento.class));
 
     ResponseStatusException emptyIes =
         assertThrows(
@@ -216,11 +235,16 @@ class EventoServiceTest {
   void excluirEventoDaIesAssociada() {
     Evento evento = evento(Set.of(ies(7L)));
     when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(7L));
+    Funcionario funcionario = funcionario(7L);
+    when(funcionarioRepository.findByToken(TOKEN)).thenReturn(Optional.of(funcionario));
     when(eventoRepository.findComCategoriasEInstituicoesPorId(1L)).thenReturn(Optional.of(evento));
 
     service.excluir(1L, TOKEN, "ROLE_FUNCIONARIO");
 
     verify(eventoRepository).delete(evento);
+    InOrder ordem = inOrder(auditoriaService, eventoRepository);
+    ordem.verify(auditoriaService).identificarUsuario(funcionario);
+    ordem.verify(eventoRepository).delete(evento);
   }
 
   private Evento evento(Set<Ies> instituicoes) {
@@ -237,5 +261,11 @@ class EventoServiceTest {
     Ies ies = new Ies();
     ies.setId(id);
     return ies;
+  }
+
+  private Funcionario funcionario(Long iesId) {
+    Funcionario funcionario = new Funcionario();
+    funcionario.setIes(ies(iesId));
+    return funcionario;
   }
 }

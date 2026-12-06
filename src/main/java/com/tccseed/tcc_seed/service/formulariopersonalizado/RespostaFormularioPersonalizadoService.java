@@ -17,6 +17,7 @@ import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.ItemRespostaFormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.repository.PerguntaFormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.repository.RespostaFormularioPersonalizadoRepository;
+import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -45,9 +46,11 @@ public class RespostaFormularioPersonalizadoService {
   private final ItemRespostaFormularioPersonalizadoRepository itemRepository;
   private final PerguntaFormularioPersonalizadoRepository perguntaRepository;
   private final FormularioPersonalizadoService formularioService;
+  private final AuditoriaService auditoriaService;
 
   public RespostaResponse criar(Long formularioId, RespostaRequest request, String token) {
     Estudante estudante = estudante(token);
+    auditoriaService.identificarUsuario(estudante);
     FormularioPersonalizado formulario = formulario(formularioId, estudante.getIes().getId());
     List<ItemRespostaFormularioPersonalizado> itens =
         validarItens(formularioId, request.respostas());
@@ -70,6 +73,7 @@ public class RespostaFormularioPersonalizadoService {
   public RespostaResponse atualizarMinhaResposta(
       Long formularioId, Long respostaId, RespostaRequest request, String token) {
     Estudante estudante = estudante(token);
+    auditoriaService.identificarUsuario(estudante);
     formulario(formularioId, estudante.getIes().getId());
     RespostaFormularioPersonalizado resposta =
         respostaRepository
@@ -85,6 +89,7 @@ public class RespostaFormularioPersonalizadoService {
 
   public void excluirMinhaResposta(Long formularioId, Long respostaId, String token) {
     Estudante estudante = estudante(token);
+    auditoriaService.identificarUsuario(estudante);
     formulario(formularioId, estudante.getIes().getId());
     RespostaFormularioPersonalizado resposta =
         respostaRepository
