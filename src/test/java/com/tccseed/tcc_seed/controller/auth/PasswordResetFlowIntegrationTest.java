@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -36,6 +37,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import jakarta.servlet.http.Cookie;
 import org.springframework.mail.javamail.JavaMailSender;
 
 @SpringBootTest(
@@ -110,9 +112,21 @@ class PasswordResetFlowIntegrationTest {
 
   @Test
   void solicitaRedefineERejeitaReutilizacaoDoMesmoToken() throws Exception {
+    Cookie csrfCookie =
+        mockMvc
+            .perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getCookie("XSRF-TOKEN");
+    assertNotNull(csrfCookie);
+    String csrfToken = csrfCookie.getValue();
+
     mockMvc
         .perform(
             post("/auth/forgot-password")
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfToken)
                 .contentType("application/json")
                 .content("{\"email\":\" ANA@example.com \"}"))
         .andExpect(status().isOk())
@@ -132,6 +146,8 @@ class PasswordResetFlowIntegrationTest {
     mockMvc
         .perform(
             post("/auth/reset-password")
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfToken)
                 .contentType("application/json")
                 .content("{\"token\":\"" + rawToken + "\",\"newPassword\":\"nova-senha-123\"}"))
         .andExpect(status().isOk())
@@ -140,6 +156,8 @@ class PasswordResetFlowIntegrationTest {
     mockMvc
         .perform(
             post("/auth/reset-password")
+                .cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfToken)
                 .contentType("application/json")
                 .content("{\"token\":\"" + rawToken + "\",\"newPassword\":\"outra-senha-123\"}"))
         .andExpect(status().isBadRequest())

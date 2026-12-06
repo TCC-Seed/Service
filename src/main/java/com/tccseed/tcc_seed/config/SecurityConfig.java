@@ -50,34 +50,30 @@ public class SecurityConfig {
           }
         };
 
-      http.cors(cors -> cors.configurationSource(corsConfigurationSource))
-              .csrf(
-                      csrf ->
-                              csrf.csrfTokenRepository(csrfTokenRepository)
-                                      .csrfTokenRequestHandler(csrfTokenRequestHandler))
-              .sessionManagement(
-                      session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-              .authorizeHttpRequests(
-                      auth ->
-                              auth.requestMatchers("/error", "/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**")
-                                      .permitAll()
-                                      .requestMatchers(
-                                              "/auth/login",
-                                              "/auth/logout",
-                                              "/auth/forgot-password",
-                                              "/auth/reset-password")
-                                      .permitAll()
-                                      .requestMatchers(HttpMethod.GET, "/IES")
-                                      .permitAll()
-                                      .anyRequest()
-                                      .authenticated())
-              .exceptionHandling(
-                      exceptions ->
-                              exceptions.authenticationEntryPoint(
-                                      (request, response, exception) -> response.sendError(401)))
-              .addFilterBefore(
-                      new JwtAuthenticationFilter(jwtService, usuarioRepository),
-                      UsernamePasswordAuthenticationFilter.class);
-      return http.build();
+    http.cors(cors -> cors.configurationSource(corsConfigurationSource))
+        .csrf(
+            csrf ->
+                csrf.csrfTokenRepository(csrfTokenRepository)
+                    .csrfTokenRequestHandler(csrfTokenRequestHandler))
+        .sessionManagement(
+            session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(
+            auth ->
+                auth.requestMatchers("/error", "/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**")
+                    .permitAll()
+                    .requestMatchers("/auth/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/IES")
+                    .permitAll()
+                    .anyRequest()
+                    .authenticated())
+        .exceptionHandling(
+            exceptions ->
+                exceptions.authenticationEntryPoint(
+                    (request, response, exception) -> response.sendError(401)))
+        .addFilterBefore(
+            new JwtAuthenticationFilter(jwtService, usuarioRepository),
+            UsernamePasswordAuthenticationFilter.class);
+    return http.build();
   }
 }
