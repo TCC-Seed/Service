@@ -1,14 +1,13 @@
--- -----------------------------------------------------------------------------
--- Dados iniciais para desenvolvimento da aplicação Seed.
--- Pré-requisito: executar DDL.sql. Para gerar registros em public.auditoria,
--- executar também triggers.sql antes deste script.
--- Reexecução segura: INSERTs existentes (pelas chaves primárias) são ignorados.
--- -----------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------
+-- Data de Criação ........: 14/09/2026                                                --
+-- Autor(es) ..............: João Ginuino e Gabriela Lemos                             --
+-- Versão .................: 1.0                                                       --
+-- Banco de Dados .........: PostgreSQL                                                --
+-- Descrição ..............: Popula banco de dados.                                    --
+-- --------------------------------------------------------------------------------------
 
 BEGIN;
 
--- Permite que os triggers de auditoria aceitem os INSERTs quando o script for
--- executado com a role app_backend.
 SELECT set_config('seed.audit_origem', 'cadastro_publico', true);
 
 INSERT INTO ies (id, nome, chave_vinculo, regiao_administrativa)
@@ -43,9 +42,6 @@ VALUES (1, 1),
        (5, 5)
 ON CONFLICT DO NOTHING;
 
--- Os usuários de 1 a 5 são estudantes; de 6 a 10, funcionários.
--- A senha dos usuários de demonstração é "password" (hash Argon2id).
--- As contas de demonstração não registram aceite de aviso de privacidade.
 INSERT INTO usuario
 (id, email, username, senha, tipo, token, aceite_privacidade_em, versao_aviso_privacidade)
 VALUES (1, 'ana.silva@example.com', 'ana.silva',
@@ -192,7 +188,6 @@ VALUES (1, 'bem-estar'),
        (5, 'financas')
 ON CONFLICT DO NOTHING;
 
--- Mantém as sequências prontas para novos INSERTs sem ID explícito.
 SELECT setval(pg_get_serial_sequence('ies', 'id'), (SELECT max(id) FROM ies), true);
 SELECT setval(pg_get_serial_sequence('evento', 'id'), (SELECT max(id) FROM evento), true);
 SELECT setval(pg_get_serial_sequence('usuario', 'id'), (SELECT max(id) FROM usuario), true);

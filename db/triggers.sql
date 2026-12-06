@@ -3,10 +3,28 @@
 -- Autor(es) ..............: João Ginuino e Gabriela Lemos                             --
 -- Versão .................: 1.0                                                       --
 -- Banco de Dados .........: PostgreSQL                                                --
--- Descrição ..............: Criação da função e dos triggers de auditoria do Seed.    --
+-- Descrição ..............: Criação idempotente da função e triggers de auditoria.   --
 -- --------------------------------------------------------------------------------------
 
-CREATE FUNCTION public.registrar_auditoria() RETURNS trigger
+DO
+$$
+BEGIN
+    IF to_regclass('public.auditoria') IS NULL THEN
+        RAISE EXCEPTION 'Execute db/DDL.sql antes de db/triggers.sql: public.auditoria não existe';
+    END IF;
+
+    IF (SELECT count(*)
+        FROM pg_attribute
+        WHERE attrelid = 'public.auditoria'::regclass
+          AND attname IN ('schema_tabela', 'tabela', 'registro_id', 'operacao', 'origem',
+                          'usuario_id', 'username', 'conta_banco', 'valores_anteriores', 'valores_novos')
+          AND NOT attisdropped) <> 10 THEN
+        RAISE EXCEPTION 'public.auditoria não possui todas as colunas exigidas por db/triggers.sql';
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.registrar_auditoria() RETURNS trigger
     LANGUAGE plpgsql
     SECURITY DEFINER
     SET search_path = pg_catalog, pg_temp
@@ -21,8 +39,14 @@ DECLARE
     chave          JSONB;
     linha_anterior JSONB;
     linha_nova     JSONB;
+    conexao_dona   BOOLEAN;
 BEGIN
-    IF session_user = 'app_backend' THEN
+    SELECT session_user = pg_get_userbyid(c.relowner)
+    INTO conexao_dona
+    FROM pg_class c
+    WHERE c.oid = 'public.auditoria'::regclass;
+
+    IF conexao_dona THEN
         origem_ator := nullif(current_setting('seed.audit_origem', true), '');
         IF origem_ator IS NULL OR origem_ator NOT IN ('usuario', 'cadastro_publico') THEN
             RAISE EXCEPTION 'Contexto de autoria da auditoria ausente ou inválido'
@@ -47,8 +71,6 @@ BEGIN
         novo := linha_nova;
     END IF;
 
-    -- A chave é formada pelas colunas da PK, na ordem declarada, para
-    -- identificar também tabelas cuja chave primária é composta.
     SELECT jsonb_object_agg(a.attname, imagem -> a.attname ORDER BY chave_pk.ordinality)
     INTO chave
     FROM pg_index i
@@ -73,7 +95,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.registrar_auditoria() FROM PUBLIC, app_backend;
+REVOKE ALL ON FUNCTION public.registrar_auditoria() FROM PUBLIC;
 
 DO
 $$
@@ -88,6 +110,7 @@ $$
             'publicacao', 'categoria_publicacao'
             ]
             LOOP
+                EXECUTE format('DROP TRIGGER IF EXISTS %I ON public.%I', 'auditar_' || tabela, tabela);
                 EXECUTE format(
                         'CREATE TRIGGER %I AFTER INSERT OR UPDATE OR DELETE ON %I.%I '
                             'FOR EACH ROW EXECUTE FUNCTION public.registrar_auditoria()',

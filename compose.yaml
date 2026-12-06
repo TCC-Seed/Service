@@ -5,15 +5,13 @@ services:
       - 'POSTGRES_DB=${POSTGRES_DB}'
       - 'POSTGRES_PASSWORD=${POSTGRES_PASSWORD}'
       - 'POSTGRES_USER=${POSTGRES_USER}'
-      - 'SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:?Defina SPRING_DATASOURCE_PASSWORD no .env}'
     ports:
       - '5432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./db/DDL.sql:/docker-entrypoint-initdb.d/01-DDL.sql:ro
-      - ./db/ROLE.sql:/docker-entrypoint-initdb.d/02-ROLE.sql:ro
-      - ./db/triggers.sql:/docker-entrypoint-initdb.d/03-triggers.sql:ro
-      - ./db/popula.sql:/docker-entrypoint-initdb.d/04-popula.sql:ro
+      - ./db/triggers.sql:/docker-entrypoint-initdb.d/02-triggers.sql:ro
+      - ./db/popula.sql:/docker-entrypoint-initdb.d/03-popula.sql:ro
       - ./db:/opt/seed-db:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
@@ -30,8 +28,8 @@ services:
       - '8080:8080'
     environment:
       - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
-      - SPRING_DATASOURCE_USERNAME=app_backend
-      - 'SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD:?Defina SPRING_DATASOURCE_PASSWORD no .env}'
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
       - JWT_SECRET=${JWT_SECRET}
       - PASSWORD_RESET_EMAIL_ENABLED=${PASSWORD_RESET_EMAIL_ENABLED:-false}
       - PASSWORD_RESET_TOKEN_VALIDITY_MINUTES=${PASSWORD_RESET_TOKEN_VALIDITY_MINUTES:-30}

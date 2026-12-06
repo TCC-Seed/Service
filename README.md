@@ -58,7 +58,7 @@ Este projeto foi desenvolvido como **Trabalho de Conclusão de Curso (TCC)**.
 
 ### Configuração
 
-Copie o arquivo de exemplo de variáveis de ambiente e ajuste os valores conforme necessário. No Compose, a aplicação conecta como `app_backend`; defina `SPRING_DATASOURCE_PASSWORD` para a senha dessa role. Defina também `JWT_SECRET` com pelo menos 32 bytes aleatórios (por exemplo, usando `openssl rand -base64 32`):
+Copie o arquivo de exemplo de variáveis de ambiente e ajuste os valores conforme necessário. No Compose, a aplicação conecta usando `POSTGRES_USER` e `POSTGRES_PASSWORD`, que também são usados para inicializar o PostgreSQL. Em hospedagem gerenciada, configure `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD` com as credenciais da conta existente. Defina também `JWT_SECRET` com pelo menos 32 bytes aleatórios (por exemplo, usando `openssl rand -base64 32`):
 
 ```bash
 cp .example.env .env
@@ -78,36 +78,19 @@ Ou, sem o Makefile:
 docker compose up --build
 ```
 
-O PostgreSQL executa `db/DDL.sql`, `db/ROLE.sql` e `db/triggers.sql` automaticamente ao inicializar um volume de dados novo. Os scripts não são reaplicados a um volume já inicializado, para preservar os dados existentes.
+Ao inicializar um volume novo, o PostgreSQL executa `db/DDL.sql`, `db/triggers.sql` e `db/popula.sql`, nessa ordem. A aplicação usa o mesmo usuário dono das tabelas; nenhum script de criação de role é necessário. Os scripts não são reaplicados a um volume já inicializado, para preservar os dados existentes.
 
-O `ROLE.sql` usa o comando `\getenv` do `psql` para ler `SPRING_DATASOURCE_PASSWORD`
-diretamente do ambiente e rejeita senha ausente ou vazia. Não é necessário um arquivo
-shell intermediário. Execute esse arquivo pelo `psql`, pois ele contém metacomandos
-do cliente, conforme a [documentação do PostgreSQL](https://www.postgresql.org/docs/17/app-psql.html).
 
 ### Inicializando um volume PostgreSQL existente
 
-Se o volume `postgres-data` já existir sem o schema pessoal (tipos, domínio e tabelas), atualize primeiro o `.env` com uma senha em `SPRING_DATASOURCE_PASSWORD`. Depois execute o DDL e a role uma única vez:
+Se o volume `postgres-data` já existir sem o schema pessoal (tipos, domínio e tabelas), execute o DDL e, em seguida, a função e os triggers como `POSTGRES_USER`:
 
 ```bash
 docker compose up -d postgres
 docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/01-DDL.sql'
-docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/02-ROLE.sql'
-docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" --single-transaction -f /docker-entrypoint-initdb.d/03-triggers.sql'
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" --single-transaction -f /docker-entrypoint-initdb.d/02-triggers.sql'
 docker compose up -d app
 ```
-
-Se o volume já estiver inicializado e a role `app_backend` tiver sido criada antes
-das permissões para todas as tabelas de negócio, aplique a migração de permissões
-como DBA. Isso inclui `publicacao` e `categoria_publicacao`, usadas pelas rotas de
-publicação:
-
-```bash
-docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /opt/seed-db/migrations/0007-schema-da-aplicacao.sql'
-```
-
-A migração pode ser reaplicada: a coluna de vínculo é criada apenas se faltar e as
-permissões são concedidas de forma idempotente.
 
 O DDL não é idempotente; não o execute novamente se algum dos tipos, domínio ou tabelas já existir. O processo não apaga nem recria o volume.
 
@@ -467,46 +450,43 @@ O instante é o da execução do trigger, não o horário de commit. A exibiçã
 da sessão do DBA.
 
 A tabela e seus índices estão em `db/DDL.sql`; a função e todos os triggers
-estão em `db/triggers.sql`. As permissões estão em `db/ROLE.sql`.
+estão em `db/triggers.sql`. `db/ROLE.sql` está desativado.
 Os snapshots incluem todas as colunas, inclusive hashes de senha, tokens e chave de
-vínculo da IES. Acesso restrito ao DBA é essencial para proteger esses valores
-históricos. Novas tabelas de negócio precisam incluir trigger e teste de auditoria na
+vínculo da IES. A conta dona das tabelas pode consultar esses valores e alterar o
+histórico. Novas tabelas de negócio precisam incluir trigger e teste de auditoria na
 migração correspondente; a suíte SQL falha se o conjunto de tabelas públicas mudar sem
 atualizar a cobertura.
 
 A aplicação informa somente a autoria, na mesma conexão e transação do Hibernate,
 por `AuditoriaService`: usuário já autenticado e autorizado, ou `cadastro_publico`.
-Ela não insere logs diretamente. Gravações feitas por `app_backend` sem contexto
-válido falham. Novos fluxos de escrita devem identificar a autoria antes de persistir;
+Ela não insere logs diretamente. Gravações feitas pela conta dona de `public.auditoria`
+sem contexto válido falham. Novos fluxos de escrita devem identificar a autoria antes de persistir;
 rotinas de cadastro aninhadas aproveitam o contexto da transação externa.
 O contexto termina no commit ou rollback, sem permanecer na conexão reutilizada.
 Esse comportamento de `set_config(..., true)` é definido na
 [documentação do PostgreSQL](https://www.postgresql.org/docs/17/functions-admin.html).
 
-SQL administrativo deve usar a conta individual do DBA: o log registra a conta
-conectada ao banco como origem `banco`. A autoria da aplicação depende da autenticação
-Java; quem tiver suas credenciais de banco poderá fornecer esse contexto e não deve
-usá-las para administração. O histórico não é uma proteção contra um DBA/superusuário
-que deliberadamente altere o banco ou desative os triggers. `TRUNCATE`, consultas,
-mudanças de estrutura e tentativas revertidas não fazem parte deste histórico;
-`app_backend` não tem permissão de `TRUNCATE`.
+Escritas por uma conta diferente da proprietária de `public.auditoria` são registradas
+com origem `banco`. A conta proprietária é detectada pelo proprietário da tabela, sem
+nome de usuário fixo. Como o backend conecta como proprietário, ele pode alterar ou
+apagar `public.auditoria`, remover os triggers ou modificar a função: a auditoria não é
+à prova de adulteração neste modelo. `TRUNCATE`, consultas, mudanças de estrutura e
+tentativas revertidas não fazem parte deste histórico.
 
-Não há endpoints de auditoria. A role da aplicação não pode consultar, inserir,
-alterar ou excluir o histórico. O trigger usa uma função `SECURITY DEFINER`, com
+Não há endpoints de auditoria. O trigger usa uma função `SECURITY DEFINER`, com
 `search_path` restrito e execução pública revogada, seguindo as
 [orientações do PostgreSQL](https://www.postgresql.org/docs/17/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY).
-Os objetos devem pertencer ao DBA, nunca à role da aplicação. Uma falha na auditoria
+Os objetos pertencem à conta usada pelo backend neste modelo. Uma falha na auditoria
 cancela a alteração de negócio; rollback também remove o log. A exclusão da conta
 do autor não remove nem invalida sua identificação histórica.
 
 ### Bancos existentes
 
-Os scripts atuais `DDL.sql`, `ROLE.sql` e `triggers.sql` inicializam bancos novos.
-Uma migração para bancos que ainda usam o formato antigo `auditoria.registro` não
-está incluída: `db/migrations/0006-auditoria.sql` permanece legada e não deve ser
-executada junto com a função atual `public.registrar_auditoria()`. Bancos que já
-aplicaram a migração antiga mantêm o histórico em `auditoria.registro`; mover esse
-histórico e substituir os triggers exige uma migração própria. A auditoria não cria
+Os scripts atuais inicializam bancos novos na ordem `DDL.sql` -> `triggers.sql` ->
+`popula.sql`. `db/migrations/0006-auditoria.sql` é um arquivo histórico desativado,
+não deve ser executado e não substitui os scripts atuais. Bancos que já aplicaram a
+migração antiga mantêm o histórico em `auditoria.registro`; mover esse histórico e
+substituir os triggers exige uma migração própria. A auditoria não cria
 histórico retroativo.
 
 Não há limpeza automática; a retenção de dados pessoais deve ser definida antes
@@ -525,7 +505,7 @@ LIMIT 100;
 
 ### Validação da auditoria
 
-Em um PostgreSQL 17 **de testes**, com `DDL.sql`, `ROLE.sql` e `triggers.sql` aplicados,
+Em um PostgreSQL 17 **de testes**, com `DDL.sql` e `triggers.sql` aplicados,
 execute como superusuário:
 
 ```bash
@@ -535,11 +515,11 @@ mvn -Dtest=JwtAuthenticationTest,IesServiceTest,FuncionarioCadastroTest,IesContr
 ```
 
 O SQL verifica `INSERT`, `UPDATE` e `DELETE` em cada tabela de negócio, snapshots
-completos, chaves primárias compostas, inclusão de credenciais, autoria, rollback,
-falha obrigatória sem autoria ou sem auditoria e negação das permissões da aplicação.
-Os dados de teste são revertidos; as sequências podem avançar. A migração 0006 não foi
-atualizada nesta entrega; bancos legados mantêm a cobertura nela definida até uma
-migração posterior.
+completos, chaves primárias compostas, inclusão de credenciais, autoria, rollback e
+falha obrigatória sem autoria ou sem auditoria. Também confere que a conta de conexão
+é a proprietária usada para identificar a autoria.
+Os dados de teste são revertidos; as sequências podem avançar. A migração 0006 está
+desativada e bancos legados mantêm seu histórico até uma migração posterior.
 
 ## Sessão, proteção CSRF e redefinição de senha
 
@@ -658,15 +638,15 @@ Considere os nomes completos e os pré-requisitos de cada arquivo:
 | `0003-funcionario-ies-obrigatoria.sql` | FK obrigatória de IES no funcionário |
 | `0004-estudante-ies-obrigatoria.sql` | FK obrigatória de IES no estudante; remoção da tabela de vínculo antiga |
 | `0005-char-para-varchar.sql` | Conversão de colunas `CHAR` para `VARCHAR` |
-| `0006-auditoria.sql` | Schema, tabela e triggers de auditoria |
-| `0007-schema-da-aplicacao.sql` | Schema e permissões para a role da aplicação |
+| `0006-auditoria.sql` | Arquivo histórico desativado; não executar |
+| `0007-schema-da-aplicacao.sql` | Atualização idempotente do schema em instalações legadas; sem grants |
 | `0008-aceite-do-aviso-de-privacidade.sql` | Colunas do aceite em `usuario` |
 | `0008-formulario-personalizado-ies-tentativas.sql` | IES dos formulários, banco de perguntas e tentativas independentes |
 | `0009-indice-data-formulario-base.sql` | Índice de consulta do formulário base |
 
-Os scripts `0001` a `0006` dependem da sequência de migração do modelo legado;
-`0007` corrige schema/permissões e os scripts posteriores tratam as alterações
-específicas indicadas. Leia o arquivo integral e verifique pré-condições antes de
-executar: algumas migrações abortam se dados legados não puderem ser associados
-sem ambiguidade. Volumes novos usam o DDL atual e não devem receber migrações
-legadas por rotina.
+Os scripts de `db/migrations` são manuais; o projeto não usa Flyway ou Liquibase.
+`0006` está desativado porque instalava o formato antigo de auditoria. As migrações
+legadas não instalam os triggers atuais: em bancos novos, a ordem é `DDL.sql` e
+depois `triggers.sql`. Leia cada arquivo e confira seus pré-requisitos antes de
+aplicar migrações pendentes; volumes novos usam o DDL atual e não devem receber
+migrações legadas por rotina.

@@ -6,8 +6,8 @@ A auditoria participa da mesma transação da alteração: se o registro de audi
 
 Nas operações autenticadas, a aplicação informa a identidade obtida da autenticação, com contexto restrito à transação. Cadastros públicos são identificados como tal, sem atribuir a um usuário ainda não autenticado uma identidade verificada. Alterações administrativas diretas registram a conta conectada ao PostgreSQL; uma conta compartilhada não permite identificar a pessoa física. A identificação histórica deve sobreviver à exclusão do usuário autor, sem exclusão em cascata dos registros de auditoria.
 
-Todos os valores persistidos serão copiados para os snapshots, incluindo hashes de senha, tokens e a chave de vínculo da IES. Aceitamos a maior exposição desses dados históricos para manter o registro integral solicitado; por isso, a tabela de auditoria terá acesso exclusivo da administração do banco, sem endpoints e sem permissões de leitura, alteração ou exclusão para a aplicação. A gravação ocorrerá exclusivamente pelo mecanismo privilegiado dos triggers. A própria tabela de auditoria não será auditada recursivamente.
+Todos os valores persistidos serão copiados para os snapshots, incluindo hashes de senha, tokens e a chave de vínculo da IES. A tabela não tem endpoints de acesso. Nos ambientes atuais, a conta do backend é proprietária da tabela e dos triggers e pode alterar ou excluir esses objetos; portanto, a auditoria não é à prova de adulteração. A gravação ocorre pelo mecanismo dos triggers. A própria tabela de auditoria não é auditada recursivamente.
 
-O DDL e os testes desta decisão cobrem bancos novos. A migração legada existente não foi alterada; bancos que já a aplicaram mantêm `auditoria.registro` e sua cobertura anterior até uma decisão de migração separada.
+O DDL e os testes desta decisão cobrem bancos novos. `db/migrations/0006-auditoria.sql` é um arquivo histórico desativado; bancos que já o aplicaram mantêm `auditoria.registro` até uma decisão de migração separada.
 
 Inicialmente não haverá exclusão automática do histórico em desenvolvimento. O prazo de retenção dos dados pessoais nele contidos deverá ser definido antes da produção.

@@ -1,3 +1,3 @@
-# Aplicação conecta com role dedicada
+# Supersedida: aplicação conecta com conta existente
 
-O processo da aplicação conecta ao banco como `app_backend`, enquanto `POSTGRES_USER` fica reservado à administração e à inicialização do schema. A senha de `app_backend` vem de `SPRING_DATASOURCE_PASSWORD`, evitando que a aplicação use a role administrativa ou uma senha fixa no SQL. A role da aplicação não pode ler ou alterar o schema de auditoria; essa separação é concedida por `ROLE.sql` e pela migração de permissões.
+Esta decisão foi supersedida para ambientes gerenciados que não permitem criar roles com senha. O backend usa a conta existente configurada em `spring.datasource.username`, que é proprietária dos objetos. `db/ROLE.sql` foi desativado e não é executado. Como consequência, essa conta também pode alterar ou apagar os dados de auditoria, os triggers e sua função; a auditoria não é à prova de adulteração neste modelo.
