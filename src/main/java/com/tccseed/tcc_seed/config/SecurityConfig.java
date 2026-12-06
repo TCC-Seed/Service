@@ -35,7 +35,7 @@ public class SecurityConfig {
       UsuarioRepository usuarioRepository,
       org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource)
       throws Exception {
-    CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+      CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
     csrfTokenRepository.setCookieCustomizer(
         cookie -> cookie.secure(true).sameSite("Lax").path("/"));
     CsrfTokenRequestHandler csrfTokenRequestHandler =
@@ -50,47 +50,34 @@ public class SecurityConfig {
           }
         };
 
-    http.cors(cors -> cors.configurationSource(corsConfigurationSource))
-        .csrf(
-            csrf ->
-                csrf.csrfTokenRepository(csrfTokenRepository)
-                    .csrfTokenRequestHandler(csrfTokenRequestHandler)
-                    .ignoringRequestMatchers(
-                        "/auth/login",
-                        "/auth/logout",
-                        "/auth/forgot-password",
-                        "/auth/reset-password",
-                        "/publicacoes/**",
-                        "/eventos/**",
-                        "/api/funcionario/formularios-base/**",
-                        "/funcionario/formularios-base/**",
-                        "/api/estudante/formularios-base/**",
-                        "/estudante/formularios-base/**",
-                        "/api/funcionario/formularios-personalizados/**",
-                        "/funcionario/formularios-personalizados/**",
-                        "/api/estudante/formularios-personalizados/**",
-                        "/estudante/formularios-personalizados/**",
-                        "/api/funcionario/perguntas-formularios-personalizados/**",
-                        "/funcionario/perguntas-formularios-personalizados/**"))
-        .sessionManagement(
-            session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .authorizeHttpRequests(
-            auth ->
-                auth.requestMatchers("/error", "/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**")
-                    .permitAll()
-                    .requestMatchers("/auth/**")
-                    .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/IES")
-                    .permitAll()
-                    .anyRequest()
-                    .authenticated())
-        .exceptionHandling(
-            exceptions ->
-                exceptions.authenticationEntryPoint(
-                    (request, response, exception) -> response.sendError(401)))
-        .addFilterBefore(
-            new JwtAuthenticationFilter(jwtService, usuarioRepository),
-            UsernamePasswordAuthenticationFilter.class);
-    return http.build();
+      http.cors(cors -> cors.configurationSource(corsConfigurationSource))
+              .csrf(
+                      csrf ->
+                              csrf.csrfTokenRepository(csrfTokenRepository)
+                                      .csrfTokenRequestHandler(csrfTokenRequestHandler))
+              .sessionManagement(
+                      session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+              .authorizeHttpRequests(
+                      auth ->
+                              auth.requestMatchers("/error", "/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**")
+                                      .permitAll()
+                                      .requestMatchers(
+                                              "/auth/login",
+                                              "/auth/logout",
+                                              "/auth/forgot-password",
+                                              "/auth/reset-password")
+                                      .permitAll()
+                                      .requestMatchers(HttpMethod.GET, "/IES")
+                                      .permitAll()
+                                      .anyRequest()
+                                      .authenticated())
+              .exceptionHandling(
+                      exceptions ->
+                              exceptions.authenticationEntryPoint(
+                                      (request, response, exception) -> response.sendError(401)))
+              .addFilterBefore(
+                      new JwtAuthenticationFilter(jwtService, usuarioRepository),
+                      UsernamePasswordAuthenticationFilter.class);
+      return http.build();
   }
 }
