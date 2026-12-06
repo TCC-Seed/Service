@@ -28,7 +28,7 @@ public class FormularioBaseFuncionarioService {
       int size,
       String campos) {
     Long iesId = iesDoFuncionario(tokenFuncionario);
-    return consultaService.listarFuncionarioBooleanos(
+    return consultaService.listarFuncionarioAvaliacoes(
         iesId, dataInicio, dataFim, ordem, page, size, campos);
   }
 

@@ -1,6 +1,6 @@
 package com.tccseed.tcc_seed.service.formulariobase;
 
-import com.tccseed.tcc_seed.controller.formulariobase.dto.FormularioBaseBooleanosResponse;
+import com.tccseed.tcc_seed.controller.formulariobase.dto.FormularioBaseAvaliacoesResponse;
 import com.tccseed.tcc_seed.domain.entity.FormularioBase;
 import com.tccseed.tcc_seed.repository.FormularioBaseListProjection;
 import java.util.Arrays;
@@ -13,73 +13,73 @@ public enum FormularioBaseCampo {
   SECAO_AUTOCONHECIMENTO(
       "secaoAutoconhecimento",
       FormularioBaseListProjection::getSecaoAutoconhecimento,
-      FormularioBaseBooleanosResponse::setSecaoAutoconhecimento,
-      FormularioBase::isSecaoAutoconhecimento),
+      FormularioBaseAvaliacoesResponse::setSecaoAutoconhecimento,
+      FormularioBase::getSecaoAutoconhecimento),
   SECAO_HIDRATACAO(
       "secaoHidratacao",
       FormularioBaseListProjection::getSecaoHidratacao,
-      FormularioBaseBooleanosResponse::setSecaoHidratacao,
-      FormularioBase::isSecaoHidratacao),
+      FormularioBaseAvaliacoesResponse::setSecaoHidratacao,
+      FormularioBase::getSecaoHidratacao),
   SECAO_EXERCICIOS(
       "secaoExercicios",
       FormularioBaseListProjection::getSecaoExercicios,
-      FormularioBaseBooleanosResponse::setSecaoExercicios,
-      FormularioBase::isSecaoExercicios),
+      FormularioBaseAvaliacoesResponse::setSecaoExercicios,
+      FormularioBase::getSecaoExercicios),
   SECAO_ALIMENTACAO(
       "secaoAlimentacao",
       FormularioBaseListProjection::getSecaoAlimentacao,
-      FormularioBaseBooleanosResponse::setSecaoAlimentacao,
-      FormularioBase::isSecaoAlimentacao),
+      FormularioBaseAvaliacoesResponse::setSecaoAlimentacao,
+      FormularioBase::getSecaoAlimentacao),
   SECAO_ACADEMIA(
       "secaoAcademia",
       FormularioBaseListProjection::getSecaoAcademia,
-      FormularioBaseBooleanosResponse::setSecaoAcademia,
-      FormularioBase::isSecaoAcademia),
+      FormularioBaseAvaliacoesResponse::setSecaoAcademia,
+      FormularioBase::getSecaoAcademia),
   SECAO_MENTAL(
       "secaoMental",
       FormularioBaseListProjection::getSecaoMental,
-      FormularioBaseBooleanosResponse::setSecaoMental,
-      FormularioBase::isSecaoMental),
+      FormularioBaseAvaliacoesResponse::setSecaoMental,
+      FormularioBase::getSecaoMental),
   SECAO_TRABALHO(
       "secaoTrabalho",
       FormularioBaseListProjection::getSecaoTrabalho,
-      FormularioBaseBooleanosResponse::setSecaoTrabalho,
-      FormularioBase::isSecaoTrabalho),
+      FormularioBaseAvaliacoesResponse::setSecaoTrabalho,
+      FormularioBase::getSecaoTrabalho),
   SECAO_SOCIAL(
       "secaoSocial",
       FormularioBaseListProjection::getSecaoSocial,
-      FormularioBaseBooleanosResponse::setSecaoSocial,
-      FormularioBase::isSecaoSocial),
+      FormularioBaseAvaliacoesResponse::setSecaoSocial,
+      FormularioBase::getSecaoSocial),
   SECAO_SONO(
       "secaoSono",
       FormularioBaseListProjection::getSecaoSono,
-      FormularioBaseBooleanosResponse::setSecaoSono,
-      FormularioBase::isSecaoSono),
+      FormularioBaseAvaliacoesResponse::setSecaoSono,
+      FormularioBase::getSecaoSono),
   SECAO_LAZER(
       "secaoLazer",
       FormularioBaseListProjection::getSecaoLazer,
-      FormularioBaseBooleanosResponse::setSecaoLazer,
-      FormularioBase::isSecaoLazer),
+      FormularioBaseAvaliacoesResponse::setSecaoLazer,
+      FormularioBase::getSecaoLazer),
   SECAO_CULTURA(
       "secaoCultura",
       FormularioBaseListProjection::getSecaoCultura,
-      FormularioBaseBooleanosResponse::setSecaoCultura,
-      FormularioBase::isSecaoCultura),
+      FormularioBaseAvaliacoesResponse::setSecaoCultura,
+      FormularioBase::getSecaoCultura),
   SECAO_FINANCEIRO(
       "secaoFinanceiro",
       FormularioBaseListProjection::getSecaoFinanceiro,
-      FormularioBaseBooleanosResponse::setSecaoFinanceiro,
-      FormularioBase::isSecaoFinanceiro),
+      FormularioBaseAvaliacoesResponse::setSecaoFinanceiro,
+      FormularioBase::getSecaoFinanceiro),
   SECAO_AMOROSO(
       "secaoAmoroso",
       FormularioBaseListProjection::getSecaoAmoroso,
-      FormularioBaseBooleanosResponse::setSecaoAmoroso,
-      FormularioBase::isSecaoAmoroso),
+      FormularioBaseAvaliacoesResponse::setSecaoAmoroso,
+      FormularioBase::getSecaoAmoroso),
   SECAO_ACESS(
       "secaoAcess",
       FormularioBaseListProjection::getSecaoAcess,
-      FormularioBaseBooleanosResponse::setSecaoAcess,
-      FormularioBase::isSecaoAcess);
+      FormularioBaseAvaliacoesResponse::setSecaoAcess,
+      FormularioBase::getSecaoAcess);
 
   public static final String VALID_VALUES =
       "secaoAutoconhecimento, secaoHidratacao, secaoExercicios, secaoAlimentacao, "
@@ -87,15 +87,15 @@ public enum FormularioBaseCampo {
           + "secaoCultura, secaoFinanceiro, secaoAmoroso, secaoAcess";
 
   private final String nome;
-  private final Function<FormularioBaseListProjection, Boolean> projetado;
-  private final BiConsumer<FormularioBaseBooleanosResponse, Boolean> setter;
-  private final Function<FormularioBase, Boolean> entidade;
+  private final Function<FormularioBaseListProjection, Integer> projetado;
+  private final BiConsumer<FormularioBaseAvaliacoesResponse, Integer> setter;
+  private final Function<FormularioBase, Integer> entidade;
 
   FormularioBaseCampo(
       String nome,
-      Function<FormularioBaseListProjection, Boolean> projetado,
-      BiConsumer<FormularioBaseBooleanosResponse, Boolean> setter,
-      Function<FormularioBase, Boolean> entidade) {
+      Function<FormularioBaseListProjection, Integer> projetado,
+      BiConsumer<FormularioBaseAvaliacoesResponse, Integer> setter,
+      Function<FormularioBase, Integer> entidade) {
     this.nome = nome;
     this.projetado = projetado;
     this.setter = setter;
@@ -106,15 +106,15 @@ public enum FormularioBaseCampo {
     return nome;
   }
 
-  public Boolean valor(FormularioBaseListProjection projection) {
+  public Integer valor(FormularioBaseListProjection projection) {
     return projetado.apply(projection);
   }
 
-  public Boolean valor(FormularioBase formularioBase) {
+  public Integer valor(FormularioBase formularioBase) {
     return entidade.apply(formularioBase);
   }
 
-  public void incluir(FormularioBaseBooleanosResponse response, Boolean valor) {
+  public void incluir(FormularioBaseAvaliacoesResponse response, Integer valor) {
     setter.accept(response, valor);
   }
 

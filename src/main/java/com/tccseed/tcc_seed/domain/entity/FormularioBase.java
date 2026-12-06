@@ -16,6 +16,8 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(
@@ -47,44 +49,58 @@ public class FormularioBase {
   private String anotacao;
 
   @Column(name = "secao_autoconhecimento", nullable = false)
-  private boolean secaoAutoconhecimento;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoAutoconhecimento;
 
   @Column(name = "secao_hidratacao", nullable = false)
-  private boolean secaoHidratacao;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoHidratacao;
 
   @Column(name = "secao_exercicios", nullable = false)
-  private boolean secaoExercicios;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoExercicios;
 
   @Column(name = "secao_alimentacao", nullable = false)
-  private boolean secaoAlimentacao;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoAlimentacao;
 
   @Column(name = "secao_academia", nullable = false)
-  private boolean secaoAcademia;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoAcademia;
 
   @Column(name = "secao_mental", nullable = false)
-  private boolean secaoMental;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoMental;
 
   @Column(name = "secao_trabalho", nullable = false)
-  private boolean secaoTrabalho;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoTrabalho;
 
   @Column(name = "secao_social", nullable = false)
-  private boolean secaoSocial;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoSocial;
 
   @Column(name = "secao_sono", nullable = false)
-  private boolean secaoSono;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoSono;
 
   @Column(name = "secao_lazer", nullable = false)
-  private boolean secaoLazer;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoLazer;
 
   @Column(name = "secao_cultura", nullable = false)
-  private boolean secaoCultura;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoCultura;
 
   @Column(name = "secao_financeiro", nullable = false)
-  private boolean secaoFinanceiro;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoFinanceiro;
 
   @Column(name = "secao_amoroso", nullable = false)
-  private boolean secaoAmoroso;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoAmoroso;
 
   @Column(name = "secao_acess", nullable = false)
-  private boolean secaoAcess;
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  private Integer secaoAcess;
 }

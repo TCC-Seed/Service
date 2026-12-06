@@ -213,6 +213,8 @@ não podem acessar a chave ou alterar a IES.
 ### Atualização de um banco existente
 
 Para bancos legados, execute apenas as migrações pendentes, em ordem, com a aplicação parada.
+O formulário base agora exige colunas `SMALLINT` de 1 a 5 e não tem migração de conversão:
+recrie o banco para aplicar o novo DDL e o script de população. O reset remove todos os dados.
 A migração `0001-chave-ies.sql` aplica-se ao modelo anterior à FK de funcionário; a consulta
 abaixo também é exclusiva desse modelo legado. O bootstrap atualizado já atende volumes novos.
 O script preserva os dados, gera chaves para instituições existentes e interrompe a atualização
@@ -612,14 +614,14 @@ nem vazia após remover espaços externos.
 ## Formulário base
 
 Estudantes criam, consultam, editam e excluem apenas as próprias respostas. O
-servidor define titular e data; a edição substitui respostas booleanas e anotação,
-sem permitir alterar titular ou data. São 14 campos booleanos obrigatórios e uma
-anotação opcional, limitada a 5.000 caracteres. Não há unicidade por estudante e
-data.
+servidor define titular e data; a edição substitui as avaliações e a anotação,
+sem permitir alterar titular ou data. São 14 notas obrigatórias de 1 a 5, em que
+1 representa a pior avaliação e 5 a melhor, e uma anotação opcional limitada a
+5.000 caracteres. Não há unicidade por estudante e data.
 
 Funcionários consultam registros apenas da própria IES. A consulta permite filtro
 inclusivo por data inicial/final, ordenação ascendente ou descendente por data e
-ID, paginação de 1 a 100 itens e seleção dos campos booleanos. Anotações podem ser
+ID, paginação de 1 a 100 itens e seleção dos campos de avaliação. Anotações podem ser
 consultadas por rota própria. A identidade retornada é um UUID pseudônimo e as
 respostas não incluem dados pessoais do estudante.
 

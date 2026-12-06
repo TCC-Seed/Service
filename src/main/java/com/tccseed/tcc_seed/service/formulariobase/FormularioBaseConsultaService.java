@@ -25,7 +25,7 @@ public class FormularioBaseConsultaService {
   private final FormularioBaseRepository repository;
   private final FormularioBaseResponseMapper mapper;
 
-  public FormularioBasePageResponse<FormularioBaseFuncionarioResponse> listarFuncionarioBooleanos(
+  public FormularioBasePageResponse<FormularioBaseFuncionarioResponse> listarFuncionarioAvaliacoes(
       Long iesId,
       LocalDate dataInicio,
       LocalDate dataFim,
@@ -37,7 +37,7 @@ public class FormularioBaseConsultaService {
     Page<FormularioBaseListProjection> resultado =
         repository.findPageByIes(
             iesId, dataInicio, dataFim, pageable(dataInicio, dataFim, ordem, page, size));
-    return envelope(resultado, p -> mapper.funcionarioBooleanos(p, selecionados));
+    return envelope(resultado, p -> mapper.funcionarioAvaliacoes(p, selecionados));
   }
 
   public FormularioBasePageResponse<FormularioBaseAnotacaoResponse> listarFuncionarioAnotacoes(

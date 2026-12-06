@@ -43,7 +43,7 @@ class FormularioBaseConsultaServiceTest {
     when(repository.findPageByIes(7L, inicio, fim, pageable))
         .thenReturn(new PageImpl<FormularioBaseListProjection>(List.of(), pageable, 0));
 
-    var pagina = service.listarFuncionarioBooleanos(7L, inicio, fim, "asc", 2, 10, null);
+    var pagina = service.listarFuncionarioAvaliacoes(7L, inicio, fim, "asc", 2, 10, null);
 
     assertEquals(2, pagina.page());
     assertEquals(10, pagina.size());
@@ -68,7 +68,7 @@ class FormularioBaseConsultaServiceTest {
     ResponseStatusException exception =
         assertThrows(
             ResponseStatusException.class,
-            () -> service.listarFuncionarioBooleanos(7L, null, null, null, 0, 20, "senha"));
+            () -> service.listarFuncionarioAvaliacoes(7L, null, null, null, 0, 20, "senha"));
 
     assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
     org.junit.jupiter.api.Assertions.assertTrue(exception.getReason().contains("secaoSono"));
@@ -80,7 +80,7 @@ class FormularioBaseConsultaServiceTest {
     assertThrows(
         ResponseStatusException.class,
         () ->
-            service.listarFuncionarioBooleanos(
+            service.listarFuncionarioAvaliacoes(
                 7L,
                 LocalDate.of(2026, 11, 2),
                 LocalDate.of(2026, 11, 1),
@@ -95,10 +95,10 @@ class FormularioBaseConsultaServiceTest {
   void valoresDeOrdemEPageSizeInvalidosRetornam400() {
     assertThrows(
         ResponseStatusException.class,
-        () -> service.listarFuncionarioBooleanos(7L, null, null, "recentes", 0, 20, null));
+        () -> service.listarFuncionarioAvaliacoes(7L, null, null, "recentes", 0, 20, null));
     assertThrows(
         ResponseStatusException.class,
-        () -> service.listarFuncionarioBooleanos(7L, null, null, "desc", 0, 101, null));
+        () -> service.listarFuncionarioAvaliacoes(7L, null, null, "desc", 0, 101, null));
     verify(repository, never()).findPageByIes(any(), any(), any(), any());
   }
 
@@ -108,15 +108,15 @@ class FormularioBaseConsultaServiceTest {
     when(projection.getId()).thenReturn(9L);
     when(projection.getToken()).thenReturn(java.util.UUID.fromString("10000000-0000-4000-8000-000000000001"));
     when(projection.getDataPreenchimento()).thenReturn(LocalDate.of(2026, 11, 1));
-    when(projection.getSecaoSono()).thenReturn(true);
+    when(projection.getSecaoSono()).thenReturn(4);
     FormularioBaseFuncionarioResponse response =
-        new FormularioBaseResponseMapper().funcionarioBooleanos(
+        new FormularioBaseResponseMapper().funcionarioAvaliacoes(
             projection, FormularioBaseCampo.parse("secaoSono"));
 
     String json = new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules().writeValueAsString(response);
 
     org.junit.jupiter.api.Assertions.assertTrue(json.contains("\"token\""));
-    org.junit.jupiter.api.Assertions.assertTrue(json.contains("\"secaoSono\":true"));
+    org.junit.jupiter.api.Assertions.assertTrue(json.contains("\"secaoSono\":4"));
     org.junit.jupiter.api.Assertions.assertFalse(json.contains("nome"));
     org.junit.jupiter.api.Assertions.assertFalse(json.contains("email"));
     org.junit.jupiter.api.Assertions.assertFalse(json.contains("matricula"));
@@ -124,7 +124,7 @@ class FormularioBaseConsultaServiceTest {
   }
 
   @Test
-  void semCamposSelecionadosIncluiTodosOsQuatorzeBooleanos() {
+  void semCamposSelecionadosIncluiTodasAsQuatorzeAvaliacoes() {
     assertEquals(14, FormularioBaseCampo.parse(null).size());
   }
 

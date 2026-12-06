@@ -12,31 +12,31 @@ public interface FormularioBaseListProjection {
 
   String getAnotacao();
 
-  Boolean getSecaoAutoconhecimento();
+  Integer getSecaoAutoconhecimento();
 
-  Boolean getSecaoHidratacao();
+  Integer getSecaoHidratacao();
 
-  Boolean getSecaoExercicios();
+  Integer getSecaoExercicios();
 
-  Boolean getSecaoAlimentacao();
+  Integer getSecaoAlimentacao();
 
-  Boolean getSecaoAcademia();
+  Integer getSecaoAcademia();
 
-  Boolean getSecaoMental();
+  Integer getSecaoMental();
 
-  Boolean getSecaoTrabalho();
+  Integer getSecaoTrabalho();
 
-  Boolean getSecaoSocial();
+  Integer getSecaoSocial();
 
-  Boolean getSecaoSono();
+  Integer getSecaoSono();
 
-  Boolean getSecaoLazer();
+  Integer getSecaoLazer();
 
-  Boolean getSecaoCultura();
+  Integer getSecaoCultura();
 
-  Boolean getSecaoFinanceiro();
+  Integer getSecaoFinanceiro();
 
-  Boolean getSecaoAmoroso();
+  Integer getSecaoAmoroso();
 
-  Boolean getSecaoAcess();
+  Integer getSecaoAcess();
 }

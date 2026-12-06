@@ -1,7 +1,6 @@
 package com.tccseed.tcc_seed.service.formulariobase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -84,7 +83,7 @@ class FormularioBaseEstudanteServiceTest {
     assertEquals(42L, captor.getValue().getEstudante().getId());
     assertEquals(LocalDate.now(), captor.getValue().getDataPreenchimento());
     assertEquals("nota", captor.getValue().getAnotacao());
-    assertTrue(captor.getValue().isSecaoAcess());
+    assertEquals(3, captor.getValue().getSecaoAcess());
     InOrder ordem = inOrder(auditoriaService, formularioRepository);
     ordem.verify(auditoriaService).identificarUsuario(estudante);
     ordem.verify(formularioRepository).save(any(FormularioBase.class));
@@ -145,7 +144,7 @@ class FormularioBaseEstudanteServiceTest {
     var response = service.atualizar(TOKEN, 99L, request());
 
     assertEquals(99L, response.getId());
-    assertTrue(formulario.isSecaoAcess());
+    assertEquals(3, formulario.getSecaoAcess());
     assertEquals("nota", formulario.getAnotacao());
     verify(formularioRepository).save(formulario);
     InOrder ordem = inOrder(auditoriaService, formularioRepository);
@@ -176,6 +175,6 @@ class FormularioBaseEstudanteServiceTest {
 
   private FormularioBaseRequest request() {
     return new FormularioBaseRequest(
-        true, true, false, true, false, true, false, true, false, true, false, true, false, true, "nota");
+        4, 3, 2, 5, 1, 4, 3, 2, 5, 1, 4, 3, 2, 3, "nota");
   }
 }

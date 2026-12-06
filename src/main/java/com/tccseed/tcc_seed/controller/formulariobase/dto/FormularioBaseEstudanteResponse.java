@@ -8,8 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
     name = "FormularioBaseEstudante",
     description = "Resposta própria do estudante; a anotação acompanha todas as listagens.",
     example =
-        "{\"id\":130,\"dataPreenchimento\":\"2026-11-01\",\"secaoSono\":false,\"secaoHidratacao\":true,\"anotacao\":\"Texto livre\"}")
-public class FormularioBaseEstudanteResponse extends FormularioBaseBooleanosResponse {
+        "{\"id\":130,\"dataPreenchimento\":\"2026-11-01\",\"secaoSono\":4,\"secaoHidratacao\":2,\"anotacao\":\"Texto livre\"}")
+public class FormularioBaseEstudanteResponse extends FormularioBaseAvaliacoesResponse {
   private String anotacao;
 
   public FormularioBaseEstudanteResponse(

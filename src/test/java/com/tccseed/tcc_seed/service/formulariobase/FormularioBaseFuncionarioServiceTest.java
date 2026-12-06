@@ -33,7 +33,7 @@ class FormularioBaseFuncionarioServiceTest {
   void consultaUsaIesObtidaDoFuncionarioAutenticado() {
     var page = new FormularioBasePageResponse<FormularioBaseFuncionarioResponse>(List.of(), 0, 20, 0, 0);
     when(funcionarioRepository.findIesIdByToken(TOKEN)).thenReturn(Optional.of(73L));
-    when(consultaService.listarFuncionarioBooleanos(73L, null, null, "desc", 0, 20, "secaoSono"))
+    when(consultaService.listarFuncionarioAvaliacoes(73L, null, null, "desc", 0, 20, "secaoSono"))
         .thenReturn(page);
 
     assertEquals(
@@ -41,6 +41,6 @@ class FormularioBaseFuncionarioServiceTest {
         service.listarRespostas(TOKEN, null, null, "desc", 0, 20, "secaoSono"));
 
     verify(consultaService)
-        .listarFuncionarioBooleanos(73L, null, null, "desc", 0, 20, "secaoSono");
+        .listarFuncionarioAvaliacoes(73L, null, null, "desc", 0, 20, "secaoSono");
   }
 }

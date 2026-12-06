@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FormularioBaseResponseMapper {
 
-  public FormularioBaseFuncionarioResponse funcionarioBooleanos(
+  public FormularioBaseFuncionarioResponse funcionarioAvaliacoes(
       FormularioBaseListProjection projection, List<FormularioBaseCampo> campos) {
     FormularioBaseFuncionarioResponse response =
         new FormularioBaseFuncionarioResponse(

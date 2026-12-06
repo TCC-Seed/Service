@@ -38,7 +38,7 @@ public class FormularioBaseFuncionarioController {
   @Operation(
       summary = "Listar respostas dos estudantes da IES do funcionário",
       description =
-          "Retorna somente id, UUID pseudônimo do estudante, data e os booleanos selecionados. "
+          "Retorna somente id, UUID pseudônimo do estudante, data e as notas selecionadas (1 a 5). "
               + "Nenhum dado pessoal do estudante é incluído. Datas são inclusivas; desempates pelo id seguem a ordem escolhida.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Página de respostas"),
@@ -87,7 +87,7 @@ public class FormularioBaseFuncionarioController {
   @Operation(
       summary = "Listar anotações das respostas dos estudantes da IES",
       description =
-          "Usa os mesmos filtros inclusivos e paginação de /respostas, mas retorna anotação em vez de booleanos.")
+          "Usa os mesmos filtros inclusivos e paginação de /respostas, mas retorna anotação em vez das notas.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Página de anotações"),
     @ApiResponse(
