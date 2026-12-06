@@ -35,7 +35,9 @@ public class SecurityConfig {
       UsuarioRepository usuarioRepository,
       org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource)
       throws Exception {
-      CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
+    // The SPA and Swagger UI read the CSRF token to echo it in X-XSRF-TOKEN; it is not an auth cookie.
+    CookieCsrfTokenRepository csrfTokenRepository =
+        CookieCsrfTokenRepository.withHttpOnlyFalse(); // NOSONAR: required for CSRF double-submit
     csrfTokenRepository.setCookieCustomizer(
         cookie -> cookie.secure(true).sameSite("Lax").path("/"));
     CsrfTokenRequestHandler csrfTokenRequestHandler =
@@ -52,8 +54,8 @@ public class SecurityConfig {
 
     http.cors(cors -> cors.configurationSource(corsConfigurationSource))
         .csrf(
-            csrf ->
-                csrf.csrfTokenRepository(csrfTokenRepository)
+                csrf ->
+                    csrf.csrfTokenRepository(csrfTokenRepository)
                     .csrfTokenRequestHandler(csrfTokenRequestHandler))
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

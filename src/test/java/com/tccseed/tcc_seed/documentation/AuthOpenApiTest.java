@@ -59,6 +59,17 @@ class AuthOpenApiTest {
     }
 
     @Test
+    void swaggerUiAnexaTokenCsrfNasRequisicoesDoMesmoHost() throws Exception {
+        String initializer = mvc.perform(get("/swagger-ui/swagger-initializer.js"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertTrue(initializer.contains("requestInterceptor"));
+        assertTrue(initializer.contains("X-XSRF-TOKEN"));
+        assertTrue(initializer.contains("XSRF-TOKEN"));
+    }
+
+    @Test
     void csrfCookieSaiEmGetExistenteEProtegePost() throws Exception {
         var csrfResponse = mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
