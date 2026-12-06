@@ -1,3 +1,3 @@
 # JWT em cookie para autenticação stateless
 
-O login emite um JWT de um dia no cookie `seed_cookie`, assinado com `JWT_SECRET` e configurado como `HttpOnly`, `Secure` e `SameSite=Lax`, em vez de manter uma sessão no servidor. A role no token deriva do tipo de usuário, preservando a política stateless já configurada para a API.
+O login emite um JWT HS256 de um dia no cookie `seed_cookie`, assinado com `JWT_SECRET` e configurado como `HttpOnly`, `Secure` e `SameSite=Lax`, sem criar uma sessão HTTP no servidor. O subject é o UUID de acesso persistido e a role deriva do tipo; o filtro confere assinatura, expiração e existência desse UUID no banco em cada requisição. Logout apaga o cookie do navegador, mas não revoga uma cópia do JWT; trocar a senha renova o UUID e invalida os tokens anteriores. Como a autenticação usa cookie, CSRF permanece habilitado e chamadas de escrita precisam ecoar `XSRF-TOKEN` em `X-XSRF-TOKEN`.

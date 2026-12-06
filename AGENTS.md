@@ -35,6 +35,11 @@ com.tccseed.tcc_seed
 | `exception/` | Tratamento centralizado de erros (`ApiExceptionHandler`) e exceções customizadas. |
 | Raiz `com.tccseed.tcc_seed` | Classe de inicialização `TccSeedApplication`. |
 
+**Divergência conhecida no código atual:** `config/PasswordResetProperties` é um
+tipo `@ConfigurationProperties`, não uma classe `@Configuration` que registra
+beans. Portanto, o pacote ainda não cumpre integralmente a regra acima; considerar
+essa classe ao corrigir a organização Java.
+
 Use o mesmo nome de feature nos pacotes de controller e service (por exemplo,
 `auth`). Não recrie `api/`, não coloque controllers ou services diretamente em
 `controller/` ou `service/` e não coloque lógica de segurança em `config/`.

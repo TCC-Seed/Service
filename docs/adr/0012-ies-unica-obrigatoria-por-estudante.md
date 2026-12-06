@@ -1,6 +1,6 @@
 # Uma IES obrigatória por estudante
 
-Cada estudante pertence a exatamente uma IES existente, representada por `estudante.ies_id NOT NULL`. O cadastro público exige somente o ID da instituição, sem a chave privada reservada ao ingresso de funcionários. A escolha ocorre no cadastro; não há criação de IES nem transferência pelo estudante. O login permanece por username e senha.
+Cada estudante pertence a exatamente uma IES existente, representada por `estudante.ies_id NOT NULL`. O cadastro público exige somente o ID da instituição, sem a chave privada reservada ao ingresso de funcionários. A escolha ocorre no cadastro; não há criação de IES nem transferência pelo estudante. A exclusão da IES também remove a conta do estudante; a exclusão da própria conta pelo estudante, por sua vez, preserva a IES. O login permanece por username e senha.
 
 `GET /IES` passa a ser público e retorna uma página com id, nome e região administrativa, permitindo escolher a instituição antes do cadastro. As demais rotas continuam autenticadas e os dados privados/alterações exigem funcionário da própria instituição. A FK estudantil não concede permissões administrativas.
 

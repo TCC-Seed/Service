@@ -1,0 +1,3 @@
+# Ciclo de vida dos formulários personalizados
+
+Formulários pertencem à IES do funcionário e só funcionários dessa IES podem administrá-los; estudantes da mesma IES podem consultá-los e responder. Enunciados de perguntas são reutilizados globalmente após normalização por espaços externos e caixa, sem atualização do texto existente; não se repetem dentro de um formulário. Após a primeira resposta, as perguntas ficam fixas, embora o título possa ser alterado. Cada envio cria uma tentativa independente, possivelmente vazia ou parcial, e o estudante só pode revisar ou excluir suas próprias tentativas; a situação resumida usa a mais recente. Essa separação preserva o histórico de envios sem impedir correções de uma tentativa individual.

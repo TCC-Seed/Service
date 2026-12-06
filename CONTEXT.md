@@ -28,10 +28,14 @@ _Evitar_: papel, tipo de usuário
 Link temporário e de uso único enviado ao e-mail do usuário para que ele escolha uma nova senha. A posse do link autoriza a redefinição e invalida as sessões anteriores.
 _Evitar_: link de recuperação, token de senha
 
+**Aviso de privacidade aceito**:
+Versão do aviso apresentada no cadastro e registrada com a data e hora do aceite daquela conta.
+_Evitar_: consentimento booleano
+
 ## Instituições e vínculos
 
 **IES**:
-Instituição de ensino superior registrada no Seed, identificada por nome e, quando informado, região administrativa, e que possui pelo menos um funcionário vinculado.
+Instituição de ensino superior registrada no Seed, distinta das demais mesmo que tenha o mesmo nome; nome e região administrativa são dados descritivos. Uma IES ativa possui pelo menos um funcionário vinculado.
 _Evitar_: faculdade, campus
 
 **Vínculo com IES**:
@@ -57,6 +61,10 @@ Categoria informada para um estudante: feminino, masculino, não informar ou out
 _Evitar_: sexo
 
 ## Publicações
+
+**Evento**:
+Atividade associada a uma ou mais IES, visível às pessoas vinculadas a qualquer uma delas.
+_Evitar_: evento global
 
 **Publicação**:
 Conteúdo criado por um funcionário e visível aos estudantes e funcionários vinculados à mesma IES.
@@ -85,6 +93,10 @@ _Evitar_: pergunta exclusiva do formulário
 **Tentativa de resposta**:
 Uma submissão independente de um estudante para um formulário. Um estudante pode criar várias tentativas e cada tentativa pode estar incompleta.
 _Evitar_: resposta única do formulário
+
+**Tentativa preenchida**:
+Tentativa que contém uma resposta não vazia para cada pergunta do formulário.
+_Evitar_: formulário concluído (quando puder ser confundido com encerramento do formulário)
 
 ## Formulário base
 

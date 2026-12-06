@@ -1,0 +1,3 @@
+# Redefinição de senha por link de uso único
+
+A recuperação é opcional e desabilitada por padrão; quando habilitada, `POST /auth/forgot-password` responde da mesma forma para e-mails cadastrados e não cadastrados, evitando revelar contas. O sistema envia um token aleatório por e-mail e persiste somente seu hash SHA-256; tokens ativos anteriores são invalidados, o novo token expira no prazo configurado e só pode ser usado uma vez. A redefinição exige senha de 8 a 72 caracteres, troca o UUID de acesso para invalidar sessões existentes e mantém tokens usados por sete dias antes da limpeza. A senha definida na troca autenticada de `/estudante/senha` e `/funcionario/senha` só é validada como não nula, sem o limite de tamanho aplicado pela redefinição.

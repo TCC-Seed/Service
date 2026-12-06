@@ -1,0 +1,3 @@
+# Tentativas independentes em formulários personalizados
+
+Cada envio de um estudante cria uma tentativa própria, inclusive quando já existem envios anteriores. Isso permite registrar respostas vazias ou parciais e revisar qualquer tentativa por seu ID; por isso, a unicidade por estudante e formulário não se aplica ao módulo personalizado. Cada item deve pertencer ao formulário e uma pergunta não pode aparecer duas vezes na tentativa. A edição substitui a lista inteira de itens e atualiza a data; o estudante só altera ou exclui tentativas próprias. Uma tentativa é considerada preenchida quando todas as perguntas têm resposta não nula e não vazia após a remoção de espaços externos; o resumo do estudante considera a tentativa mais recente.

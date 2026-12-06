@@ -151,7 +151,7 @@ Os dados institucionais são `id`, `nome` (obrigatório, até 200 caracteres) e
 
 | Método e rota | Permissão e resultado |
 | --- | --- |
-| `GET /IES?pagina=0&tamanho=20` | Público; lista paginada com id, nome e regiaoAdministrativa (máximo 100 por página), sem chave |
+| `GET /IES?pagina=0&tamanho=20` | Público; lista paginada com id, nome e regiaoAdministrativa (página começa em 0, tamanho 1–100; padrão 20), sem chave |
 | `GET /IES/{id}` | Usuário autenticado; dados institucionais sem chave |
 | `PUT /IES/{id}` | Funcionário vinculado; substitui nome e região; retorna 200 |
 | `DELETE /IES/{id}` | Funcionário da IES; exclui a instituição, todos os seus estudantes, funcionários e respectivas contas; retorna 204 |
@@ -178,7 +178,8 @@ Escolha o ID e envie em `POST /auth/cadastro/estudante`:
   "matricula": "2026001234",
   "nascimento": "2001-05-14",
   "paisOrigem": "Brasil",
-  "iesId": 1
+  "iesId": 1,
+  "versaoAvisoPrivacidade": "2026-12-01"
 }
 ```
 
@@ -200,13 +201,16 @@ privada nem às operações de alteração/exclusão da IES.
   "senha": "exemplo",
   "nome": "Funcionário Exemplo",
   "formacao": "Psicologia",
+  "versaoAvisoPrivacidade": "2026-12-01",
   "novaIes": {"nome": "Universidade Exemplo", "regiaoAdministrativa": "Brasília"}
 }
 ```
 
 Para uma instituição existente, substitua `novaIes` por `"iesId": 1, "chaveIes": "chave-compartilhada"`.
-A resposta mantém o contrato anterior de usuário criado. Após o login, consulte a listagem de IES
-e os dados privados da instituição criada para obter sua chave.
+A resposta de cadastro mantém id, e-mail, username e tipo; quando cria uma IES,
+também retorna a chave em `chaveIes` (nula ao ingressar em IES existente). Guarde
+essa chave com segurança e compartilhe-a somente com futuros funcionários. Após o
+login, funcionários vinculados podem consultar ou renovar a chave pela rota privada.
 Funcionário, nova IES e vínculo são persistidos juntos; falha no vínculo desfaz o cadastro.
 Cada funcionário pertence a exatamente uma IES, escolhida no cadastro, através de `funcionario.ies_id NOT NULL`. Não há transferência nem ingresso posterior em outra instituição.
 `POST /IES` e `POST /IES/{id}/vinculos` foram removidos. A única criação de IES acontece
@@ -539,3 +543,133 @@ mvn -Dtest=JwtAuthenticationTest,IesServiceTest,FuncionarioCadastroTest,IesContr
 O SQL verifica cobertura das quatro tabelas, segredos omitidos, autoria, cascatas,
 rollback, falha obrigatória sem autoria ou sem auditoria e negação das permissões
 da aplicação. Os dados de teste são revertidos; as sequências podem avançar.
+
+## Sessão, proteção CSRF e redefinição de senha
+
+`POST /auth/login` devolve o JWT no cookie `seed_cookie`, com validade de um dia,
+`HttpOnly`, `Secure` e `SameSite=Lax`. O filtro confere assinatura, expiração,
+role e existência do UUID de acesso no usuário persistido. `POST /auth/logout`
+apaga o cookie no navegador; uma cópia do JWT continua válida até expirar, salvo
+se a conta for removida ou o UUID de acesso for renovado.
+
+O CSRF permanece habilitado. Em operações que alteram dados, o cliente deve ler
+o cookie `XSRF-TOKEN` e enviar o valor no cabeçalho `X-XSRF-TOKEN`. Esse cookie
+é acessível pelo cliente de propósito; o cookie de autenticação continua
+`HttpOnly`. Chamadas cross-origin aceitam somente a origem configurada em
+`FRONTEND_URL`, com credenciais habilitadas.
+
+`POST /auth/forgot-password` devolve a mesma mensagem exista ou não uma conta
+para o e-mail informado. O fluxo fica desabilitado por padrão e requer
+`PASSWORD_RESET_EMAIL_ENABLED=true` e configuração SMTP. O sistema gera um token
+aleatório, envia o link por e-mail e persiste somente o hash SHA-256. O token é de
+uso único, tem validade configurável por `PASSWORD_RESET_TOKEN_VALIDITY_MINUTES`
+(30 minutos por padrão) e a nova senha exige 8 a 72 caracteres. Redefinição bem
+sucedida troca a senha, rotaciona o UUID de acesso e invalida sessões anteriores.
+Tokens expirados e tokens usados há mais de sete dias são removidos diariamente.
+Solicitar um novo link invalida tokens de redefinição ainda ativos. Se a recuperação
+estiver desabilitada, as rotas retornam 503. A troca autenticada de senha exige a
+senha atual, mas não aplica o limite 8–72 da redefinição.
+
+O cadastro inicial de estudante exige idade mínima de 18 anos. A idade é
+calculada com o relógio de `America/Sao_Paulo`; a regra não se aplica ao cadastro
+de funcionário. A edição posterior do campo `nascimento` não repete essa validação.
+O aviso de privacidade é obrigatório nos dois cadastros e sua versão deve ser
+informada em `versaoAvisoPrivacidade` com o padrão textual `AAAA-MM-DD`. O código
+verifica a forma dos dígitos, não valida que o valor seja uma data de calendário.
+
+## Eventos
+
+As rotas `/eventos` exigem autenticação. Estudantes e funcionários podem listar e
+consultar eventos associados à sua IES; a listagem aceita filtro opcional por
+categoria. Apenas funcionários criam, editam ou excluem eventos. A criação associa
+o evento à IES do funcionário. Na edição, o funcionário precisa pertencer a uma
+IES já associada ao evento; a associação resultante deve incluir sua IES e conter
+somente IES existentes, podendo compartilhar o evento com outras instituições.
+
+`dataInicio` é obrigatória, `dataFim`, `link` e `descricao` são opcionais. O DDL
+impõe que a data final não seja anterior à inicial; o DTO não valida essa relação
+antes da persistência. Categorias devem ser informadas como lista, que pode estar
+vazia; cada item tem até 100 caracteres. Itens nulos ou em branco são rejeitados,
+espaços externos são removidos e repetidos são consolidados.
+
+## Publicações
+
+Publicações são visíveis a estudantes e funcionários da mesma IES do funcionário
+autor. Somente funcionários criam publicações; qualquer funcionário da IES do
+autor pode editar ou excluir. A listagem aceita filtro opcional por categoria.
+Categorias são rótulos da publicação, sem endpoints próprios; a lista enviada em
+uma edição substitui a anterior. A lista é obrigatória e não aceita itens nulos
+ou vazios, mas pode ser vazia. O schema exige título de até 200 caracteres e data
+de publicação; a descrição é opcional. Categorias aceitam até 100 caracteres no
+banco. O DTO não valida presença/tamanho de título, data ou tamanho da categoria,
+de forma que violações podem ocorrer somente ao persistir.
+
+## Formulários personalizados
+
+Funcionários criam, consultam, editam e excluem formulários da própria IES.
+Estudantes da mesma IES consultam os formulários e enviam tentativas; funcionários
+consultam respostas de formulários da sua IES. A lista de formulários do funcionário,
+a consulta de respostas e a busca no banco de perguntas são paginadas, com índice
+inicial zero e tamanho entre 1 e 100; a lista de formulários do estudante não é paginada.
+
+Cada formulário exige título de até 100 caracteres e lista não vazia de perguntas.
+Os enunciados são aparados e comparados
+sem diferenciar maiúsculas de minúsculas; perguntas iguais são reutilizadas entre
+formulários, sem alterar o enunciado já persistido. Um formulário não aceita
+perguntas duplicadas pela mesma normalização. Se já houver respostas, o conjunto
+de perguntas fica imutável, embora o título possa mudar. Excluir o formulário
+remove as respostas dependentes.
+
+O banco de perguntas é compartilhado entre IES: qualquer funcionário autenticado
+pode pesquisar perguntas criadas/reutilizadas por outros formulários. A pergunta
+não tem rota de edição ou exclusão independente.
+
+Cada envio cria uma tentativa independente e pode conter zero ou mais respostas.
+Uma tentativa pode ficar incompleta. Não se pode repetir pergunta nem responder
+uma pergunta que não pertença ao formulário. A edição substitui todos os itens e
+atualiza a data; o estudante só lista, altera e remove as próprias tentativas.
+O resumo do estudante usa sua tentativa mais recente e indica não respondido,
+incompleto ou preenchido. Uma resposta conta como preenchida quando não é nula
+nem vazia após remover espaços externos.
+
+## Formulário base
+
+Estudantes criam, consultam, editam e excluem apenas as próprias respostas. O
+servidor define titular e data; a edição substitui respostas booleanas e anotação,
+sem permitir alterar titular ou data. São 14 campos booleanos obrigatórios e uma
+anotação opcional, limitada a 5.000 caracteres. Não há unicidade por estudante e
+data.
+
+Funcionários consultam registros apenas da própria IES. A consulta permite filtro
+inclusivo por data inicial/final, ordenação ascendente ou descendente por data e
+ID, paginação de 1 a 100 itens e seleção dos campos booleanos. Anotações podem ser
+consultadas por rota própria. A identidade retornada é um UUID pseudônimo e as
+respostas não incluem dados pessoais do estudante.
+
+## Migrações de banco existentes
+
+As migrações são scripts SQL manuais; não existe executor automático nem tabela
+de controle de versão de migrações. Para banco legado, confirme o estado do schema
+e aplique apenas scripts pendentes, com a aplicação parada, como proprietário do
+schema/DBA. Prefixos iguais não definem precedência: existem duas migrações `0008`.
+Considere os nomes completos e os pré-requisitos de cada arquivo:
+
+| Arquivo | Objetivo |
+| --- | --- |
+| `0001-chave-ies.sql` | Chaves de vínculo nas IES existentes |
+| `0002-username-unico.sql` | Username obrigatório e único |
+| `0003-funcionario-ies-obrigatoria.sql` | FK obrigatória de IES no funcionário |
+| `0004-estudante-ies-obrigatoria.sql` | FK obrigatória de IES no estudante; remoção da tabela de vínculo antiga |
+| `0005-char-para-varchar.sql` | Conversão de colunas `CHAR` para `VARCHAR` |
+| `0006-auditoria.sql` | Schema, tabela e triggers de auditoria |
+| `0007-schema-da-aplicacao.sql` | Schema e permissões para a role da aplicação |
+| `0008-aceite-do-aviso-de-privacidade.sql` | Colunas do aceite em `usuario` |
+| `0008-formulario-personalizado-ies-tentativas.sql` | IES dos formulários, banco de perguntas e tentativas independentes |
+| `0009-indice-data-formulario-base.sql` | Índice de consulta do formulário base |
+
+Os scripts `0001` a `0006` dependem da sequência de migração do modelo legado;
+`0007` corrige schema/permissões e os scripts posteriores tratam as alterações
+específicas indicadas. Leia o arquivo integral e verifique pré-condições antes de
+executar: algumas migrações abortam se dados legados não puderem ser associados
+sem ambiguidade. Volumes novos usam o DDL atual e não devem receber migrações
+legadas por rotina.

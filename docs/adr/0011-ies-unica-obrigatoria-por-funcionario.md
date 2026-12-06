@@ -1,4 +1,4 @@
-> Revisão: a ADR-0012 substitui a preservação das contas de estudantes na exclusão e remove a tabela intermediária após migrar seus vínculos.
+> Escopo atual: a ADR-0012 substitui a regra de exclusão dos estudantes e conclui a remoção da tabela intermediária. As regras de vínculo único do funcionário e exclusão das contas de funcionários continuam vigentes.
 
 # Uma IES obrigatória por funcionário
 

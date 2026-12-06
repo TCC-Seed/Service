@@ -1,0 +1,3 @@
+# Eventos compartilhados por IES
+
+Um funcionário cria evento para sua própria IES. Na edição, apenas funcionário de uma IES já associada pode alterar ou excluir o evento; a nova associação deve continuar incluindo a IES desse funcionário e pode incluir outras IES existentes. Estudantes e funcionários de qualquer IES associada podem consultar o evento. `dataInicio` é obrigatória; fim, link e descrição são opcionais. A lista de categorias deve ser informada, pode estar vazia e aceita itens de até 100 caracteres; valores não vazios são aparados e consolidados. O banco impede que `dataFim` preceda `dataInicio`, embora o DTO não valide essa relação.
