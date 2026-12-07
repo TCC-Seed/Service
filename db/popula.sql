@@ -95,27 +95,27 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO formulario_base
 (id, id_estudante, data_preenchimento, anotacao, secao_autoconhecimento, secao_hidratacao,
  secao_exercicios, secao_alimentacao, secao_academia, secao_mental, secao_trabalho,
- secao_social, secao_sono, secao_lazer, secao_cultura, secao_financeiro, secao_amoroso, secao_acess)
+ secao_social, secao_sono, secao_lazer, secao_cultura, secao_financeiro, secao_amoroso, secao_acess, secao_bem_estar)
 VALUES (1, 1, '2026-10-20', 'Avaliação inicial.', 4, 3, 2, 5, 1, 4, 3, 2, 5, 1, 4,
-        3, 2, 5),
+        3, 2, 5, 4),
        (2, 2, '2026-10-21', 'Acompanhamento mensal.', 1, 4, 3, 2, 5, 1, 4, 3, 2, 5,
-        1, 4, 3, 2),
+        1, 4, 3, 2, 3),
        (3, 3, '2026-10-22', 'Rotina acadêmica.', 5, 1, 4, 3, 2, 5, 1, 4, 3, 2, 5,
-        1, 4, 3),
+        1, 4, 3, NULL),
        (4, 4, '2026-10-23', 'Plano de bem-estar.', 2, 5, 1, 4, 3, 2, 5, 1, 4, 3,
-        2, 5, 1, 4),
+        2, 5, 1, 4, 2),
        (5, 5, '2026-10-24', 'Revisão semestral.', 3, 2, 5, 1, 4, 3, 2, 5, 1, 4, 3,
-        2, 5, 1),
+        2, 5, 1, 5),
        (6, 1, '2026-11-01', 'Atualização após atividade física.', 4, 3, 2, 5, 1, 4, 3, 2,
-        5, 1, 4, 3, 2, 5),
+        5, 1, 4, 3, 2, 5, 4),
        (7, 2, '2026-10-29', 'Acompanhamento de rotina e descanso.', 1, 4, 3, 2, 5, 1, 4, 3,
-        2, 5, 1, 4, 3, 2),
+        2, 5, 1, 4, 3, 2, NULL),
        (8, 3, '2026-10-30', 'Relato de adaptação acadêmica.', 5, 1, 4, 3, 2, 5, 1, 4, 3,
-        2, 5, 1, 4, 3),
+        2, 5, 1, 4, 3, 3),
        (9, 4, '2026-10-31', 'Revisão de metas pessoais.', 2, 5, 1, 4, 3, 2, 5, 1, 4,
-        3, 2, 5, 1, 4),
+        3, 2, 5, 1, 4, 1),
        (10, 5, '2026-11-01', 'Novo acompanhamento semestral.', 3, 2, 5, 1, 4, 3, 2, 5, 1,
-        4, 3, 2, 5, 1)
+        4, 3, 2, 5, 1, 5)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO formulario_personalizado (id, titulo, id_ies)

@@ -105,7 +105,7 @@ _Evitar_: formulário concluído (quando puder ser confundido com encerramento d
 ## Formulário base
 
 **Resposta do formulário base**:
-Registro de acompanhamento preenchido por um estudante em uma data, composto por 14 autoavaliações numéricas de 1 a 5, em que 1 representa a pior avaliação e 5 a melhor, e uma anotação opcional. Consultas de funcionários omitem dados pessoais do estudante; a exportação da IES liga o registro ao estudante pelo ID interno.
+Registro de acompanhamento preenchido por um estudante em uma data, composto por 15 avaliações opcionais, cada uma com nota de 1 a 5 quando informada; 1 representa a pior avaliação e 5 a melhor. Uma avaliação nula significa que a seção não foi avaliada. O registro também pode ter uma anotação opcional. Consultas de funcionários omitem dados pessoais do estudante; a exportação da IES liga o registro ao estudante pelo ID interno.
 _Evitar_: formulário personalizado, resposta global
 
 ## Exportação de dados

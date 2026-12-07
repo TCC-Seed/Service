@@ -46,7 +46,7 @@ public class FormularioBaseEstudanteController {
   @Operation(
       summary = "Preencher o formulário base",
       description =
-          "O vínculo com o estudante e a data atual são definidos pelo servidor. As 14 notas inteiras de 1 a 5 são obrigatórias; anotação é opcional.")
+          "O vínculo com o estudante e a data atual são definidos pelo servidor. As 15 avaliações são opcionais; cada valor informado deve ser inteiro de 1 a 5. Anotação também é opcional.")
   @io.swagger.v3.oas.annotations.parameters.RequestBody(
       required = true,
       content =
@@ -55,7 +55,7 @@ public class FormularioBaseEstudanteController {
               examples =
                   @ExampleObject(
                       value =
-                          "{\"secaoAutoconhecimento\":4,\"secaoHidratacao\":3,\"secaoExercicios\":2,\"secaoAlimentacao\":4,\"secaoAcademia\":2,\"secaoMental\":3,\"secaoTrabalho\":2,\"secaoSocial\":4,\"secaoSono\":3,\"secaoLazer\":4,\"secaoCultura\":3,\"secaoFinanceiro\":2,\"secaoAmoroso\":4,\"secaoAcess\":3,\"anotacao\":\"Texto livre\"}")))
+                          "{\"secaoAutoconhecimento\":4,\"secaoHidratacao\":3,\"secaoExercicios\":2,\"secaoAlimentacao\":4,\"secaoAcademia\":2,\"secaoMental\":3,\"secaoTrabalho\":2,\"secaoSocial\":4,\"secaoSono\":3,\"secaoLazer\":4,\"secaoCultura\":3,\"secaoFinanceiro\":2,\"secaoAmoroso\":4,\"secaoAcess\":3,\"secaoBemEstar\":5,\"anotacao\":\"Texto livre\"}")))
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Resposta criada"),
     @ApiResponse(responseCode = "400", description = "Campos inválidos", content = @Content),
@@ -74,7 +74,7 @@ public class FormularioBaseEstudanteController {
   @Operation(
       summary = "Listar minhas respostas",
       description =
-          "Sempre inclui anotacao. Sem campos, retorna todas as notas; com campos, retorna somente as notas selecionadas. Cada nota varia de 1 a 5. Datas são inclusivas; desempates pelo id seguem a ordem escolhida.")
+          "Sempre inclui anotacao. Sem campos, retorna todas as avaliações; com campos, retorna somente as avaliações selecionadas, inclusive como null quando não avaliadas. Cada valor informado varia de 1 a 5. Datas são inclusivas; desempates pelo id seguem a ordem escolhida.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Página das respostas próprias"),
     @ApiResponse(
@@ -121,7 +121,7 @@ public class FormularioBaseEstudanteController {
   @Operation(
       summary = "Consultar uma resposta própria",
       description =
-          "Retorna todas as notas de 1 a 5 e a anotação. Respostas de outro estudante retornam 404.")
+          "Retorna todas as avaliações (null quando não avaliadas) e a anotação. Respostas de outro estudante retornam 404.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Resposta encontrada"),
     @ApiResponse(
@@ -138,7 +138,7 @@ public class FormularioBaseEstudanteController {
   @Operation(
       summary = "Editar uma resposta própria",
       description =
-          "Substitui as 14 notas de 1 a 5 e a anotação. O estudante dono e a data de preenchimento não podem ser alterados.")
+          "Substitui as 15 avaliações (cada uma opcional, de 1 a 5) e a anotação; campos ausentes ou nulos são limpos. O estudante dono e a data de preenchimento não podem ser alterados.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Resposta atualizada"),
     @ApiResponse(responseCode = "400", description = "Campos inválidos", content = @Content),

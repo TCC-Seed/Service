@@ -79,12 +79,17 @@ public enum FormularioBaseCampo {
       "secaoAcess",
       FormularioBaseListProjection::getSecaoAcess,
       FormularioBaseAvaliacoesResponse::setSecaoAcess,
-      FormularioBase::getSecaoAcess);
+      FormularioBase::getSecaoAcess),
+  SECAO_BEM_ESTAR(
+      "secaoBemEstar",
+      FormularioBaseListProjection::getSecaoBemEstar,
+      FormularioBaseAvaliacoesResponse::setSecaoBemEstar,
+      FormularioBase::getSecaoBemEstar);
 
   public static final String VALID_VALUES =
       "secaoAutoconhecimento, secaoHidratacao, secaoExercicios, secaoAlimentacao, "
           + "secaoAcademia, secaoMental, secaoTrabalho, secaoSocial, secaoSono, secaoLazer, "
-          + "secaoCultura, secaoFinanceiro, secaoAmoroso, secaoAcess";
+          + "secaoCultura, secaoFinanceiro, secaoAmoroso, secaoAcess, secaoBemEstar";
 
   private final String nome;
   private final Function<FormularioBaseListProjection, Integer> projetado;

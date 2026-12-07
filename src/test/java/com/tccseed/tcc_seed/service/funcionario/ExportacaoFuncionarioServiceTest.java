@@ -148,6 +148,8 @@ class ExportacaoFuncionarioServiceTest {
             .startsWith("\ufeff\"id\",\"nome\",\"formacao\"\r\n"));
     assertTrue(arquivos.get("formularios_base/respostas.csv").contains("\"11\""));
     assertTrue(arquivos.get("formularios_base/respostas.csv").contains("\"'=2+2\""));
+    assertTrue(arquivos.get("formularios_base/respostas.csv").contains("secao_bem_estar"));
+    assertTrue(arquivos.get("formularios_base/respostas.csv").contains(",\"5\","));
     assertTrue(
         arquivos
             .get("formularios_personalizados/40-saude-bem-estar/respostas.csv")
@@ -274,6 +276,7 @@ class ExportacaoFuncionarioServiceTest {
     formulario.setSecaoFinanceiro(2);
     formulario.setSecaoAmoroso(3);
     formulario.setSecaoAcess(4);
+    formulario.setSecaoBemEstar(5);
     return formulario;
   }
 

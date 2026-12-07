@@ -38,7 +38,7 @@ public class FormularioBaseFuncionarioController {
   @Operation(
       summary = "Listar respostas dos estudantes da IES do funcionário",
       description =
-          "Retorna somente id, UUID pseudônimo do estudante, data e as notas selecionadas (1 a 5). "
+          "Retorna somente id, UUID pseudônimo do estudante, data e as avaliações selecionadas (null quando não avaliadas; valores informados de 1 a 5). "
               + "Nenhum dado pessoal do estudante é incluído. Datas são inclusivas; desempates pelo id seguem a ordem escolhida.")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Página de respostas"),

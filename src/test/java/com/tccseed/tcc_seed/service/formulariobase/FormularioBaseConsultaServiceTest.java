@@ -124,8 +124,8 @@ class FormularioBaseConsultaServiceTest {
   }
 
   @Test
-  void semCamposSelecionadosIncluiTodasAsQuatorzeAvaliacoes() {
-    assertEquals(14, FormularioBaseCampo.parse(null).size());
+  void semCamposSelecionadosIncluiTodasAsQuinzeAvaliacoes() {
+    assertEquals(15, FormularioBaseCampo.parse(null).size());
   }
 
   @Test
@@ -138,5 +138,22 @@ class FormularioBaseConsultaServiceTest {
                     1L, LocalDate.of(2026, 11, 1), null));
 
     org.junit.jupiter.api.Assertions.assertTrue(json.contains("\"anotacao\":null"));
+  }
+
+  @Test
+  void avaliacaoNulaSelecionadaContinuaPresenteNoJson() throws Exception {
+    FormularioBaseListProjection projection = org.mockito.Mockito.mock(FormularioBaseListProjection.class);
+    when(projection.getId()).thenReturn(9L);
+    when(projection.getToken()).thenReturn(java.util.UUID.fromString("10000000-0000-4000-8000-000000000001"));
+    when(projection.getDataPreenchimento()).thenReturn(LocalDate.of(2026, 11, 1));
+    when(projection.getSecaoBemEstar()).thenReturn(null);
+    FormularioBaseFuncionarioResponse response = new FormularioBaseResponseMapper()
+        .funcionarioAvaliacoes(projection, FormularioBaseCampo.parse("secaoBemEstar"));
+
+    String json = new com.fasterxml.jackson.databind.ObjectMapper()
+        .findAndRegisterModules().writeValueAsString(response);
+
+    org.junit.jupiter.api.Assertions.assertTrue(json.contains("\"secaoBemEstar\":null"));
+    org.junit.jupiter.api.Assertions.assertFalse(json.contains("\"secaoSono\""));
   }
 }

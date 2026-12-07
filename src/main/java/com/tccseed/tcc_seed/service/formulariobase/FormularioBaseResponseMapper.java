@@ -63,5 +63,6 @@ public class FormularioBaseResponseMapper {
     formulario.setSecaoFinanceiro(request.secaoFinanceiro());
     formulario.setSecaoAmoroso(request.secaoAmoroso());
     formulario.setSecaoAcess(request.secaoAcess());
+    formulario.setSecaoBemEstar(request.secaoBemEstar());
   }
 }

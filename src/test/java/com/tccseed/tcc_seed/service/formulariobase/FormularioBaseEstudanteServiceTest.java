@@ -98,6 +98,7 @@ class FormularioBaseEstudanteServiceTest {
     assertEquals(HOJE, captor.getValue().getDataPreenchimento());
     assertEquals("nota", captor.getValue().getAnotacao());
     assertEquals(3, captor.getValue().getSecaoAcess());
+    assertEquals(4, captor.getValue().getSecaoBemEstar());
     InOrder ordem = inOrder(auditoriaService, formularioRepository);
     ordem.verify(auditoriaService).identificarUsuario(estudante);
     ordem.verify(formularioRepository).save(any(FormularioBase.class));
@@ -159,6 +160,7 @@ class FormularioBaseEstudanteServiceTest {
 
     assertEquals(99L, response.getId());
     assertEquals(3, formulario.getSecaoAcess());
+    assertEquals(4, formulario.getSecaoBemEstar());
     assertEquals("nota", formulario.getAnotacao());
     verify(formularioRepository).save(formulario);
     InOrder ordem = inOrder(auditoriaService, formularioRepository);
@@ -269,6 +271,6 @@ class FormularioBaseEstudanteServiceTest {
 
   private FormularioBaseRequest request(LocalDate dataPreenchimento) {
     return new FormularioBaseRequest(
-        4, 3, 2, 5, 1, 4, 3, 2, 5, 1, 4, 3, 2, 3, "nota", dataPreenchimento);
+        4, 3, 2, 5, 1, 4, 3, 2, 5, 1, 4, 3, 2, 3, 4, "nota", dataPreenchimento);
   }
 }

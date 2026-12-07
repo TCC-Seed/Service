@@ -34,7 +34,8 @@ public interface FormularioBaseRepository extends JpaRepository<FormularioBase, 
                  resposta.secaoCultura as secaoCultura,
                  resposta.secaoFinanceiro as secaoFinanceiro,
                  resposta.secaoAmoroso as secaoAmoroso,
-                 resposta.secaoAcess as secaoAcess
+                 resposta.secaoAcess as secaoAcess,
+                 resposta.secaoBemEstar as secaoBemEstar
           from FormularioBase resposta
           join resposta.estudante estudante
           where estudante.ies.id = :iesId
@@ -76,7 +77,8 @@ public interface FormularioBaseRepository extends JpaRepository<FormularioBase, 
                  resposta.secaoCultura as secaoCultura,
                  resposta.secaoFinanceiro as secaoFinanceiro,
                  resposta.secaoAmoroso as secaoAmoroso,
-                 resposta.secaoAcess as secaoAcess
+                 resposta.secaoAcess as secaoAcess,
+                 resposta.secaoBemEstar as secaoBemEstar
           from FormularioBase resposta
           join resposta.estudante estudante
           where estudante.id = :estudanteId

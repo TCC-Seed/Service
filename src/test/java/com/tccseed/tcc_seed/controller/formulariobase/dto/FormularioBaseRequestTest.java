@@ -31,14 +31,14 @@ class FormularioBaseRequestTest {
   }
 
   @Test
-  void rejeitaNotasForaDaEscalaOuAusentes() {
+  void rejeitaNotasForaDaEscalaMasAceitaNulas() {
     assertFalse(validator.validate(request(0)).isEmpty());
     assertFalse(validator.validate(request(6)).isEmpty());
-    assertFalse(validator.validate(request(null)).isEmpty());
+    assertTrue(validator.validate(request(null)).isEmpty());
   }
 
   private FormularioBaseRequest request(Integer nota) {
     return new FormularioBaseRequest(
-        nota, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, null, null);
+        nota, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, null, null);
   }
 }

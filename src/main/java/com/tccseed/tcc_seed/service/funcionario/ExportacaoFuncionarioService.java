@@ -62,6 +62,7 @@ public class ExportacaoFuncionarioService {
           "secao_financeiro",
           "secao_amoroso",
           "secao_acess",
+          "secao_bem_estar",
           "anotacao");
 
   private static final Map<String, List<String>> CUSTOM_HEADERS =
@@ -166,6 +167,7 @@ public class ExportacaoFuncionarioService {
         resposta.getSecaoFinanceiro(),
         resposta.getSecaoAmoroso(),
         resposta.getSecaoAcess(),
+        resposta.getSecaoBemEstar(),
         resposta.getAnotacao());
   }
 

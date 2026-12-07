@@ -39,4 +39,6 @@ public interface FormularioBaseListProjection {
   Integer getSecaoAmoroso();
 
   Integer getSecaoAcess();
+
+  Integer getSecaoBemEstar();
 }
