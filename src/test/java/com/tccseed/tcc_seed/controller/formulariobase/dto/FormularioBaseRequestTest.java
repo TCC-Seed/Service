@@ -39,6 +39,6 @@ class FormularioBaseRequestTest {
 
   private FormularioBaseRequest request(Integer nota) {
     return new FormularioBaseRequest(
-        nota, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, null);
+        nota, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, null, null);
   }
 }

@@ -5,9 +5,11 @@ import com.tccseed.tcc_seed.controller.formulariobase.dto.FormularioBasePageResp
 import com.tccseed.tcc_seed.controller.formulariobase.dto.FormularioBaseRequest;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.FormularioBase;
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FormularioBaseRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class FormularioBaseEstudanteService {
   private final FormularioBaseConsultaService consultaService;
   private final FormularioBaseResponseMapper mapper;
   private final AuditoriaService auditoriaService;
+  private final Clock clock;
 
   @Transactional(readOnly = true)
   public FormularioBasePageResponse<FormularioBaseEstudanteResponse> listar(
@@ -48,11 +51,12 @@ public class FormularioBaseEstudanteService {
   }
 
   public FormularioBaseEstudanteResponse criar(UUID tokenEstudante, FormularioBaseRequest request) {
+    LocalDate dataPreenchimento = dataPreenchimento(request.dataPreenchimento());
     Estudante estudante = estudante(tokenEstudante);
     auditoriaService.identificarUsuario(estudante);
     FormularioBase formulario = new FormularioBase();
     formulario.setEstudante(estudante);
-    formulario.setDataPreenchimento(LocalDate.now());
+    formulario.setDataPreenchimento(dataPreenchimento);
     mapper.atualizar(formulario, request);
     return mapper.estudanteDetalhe(formularioRepository.save(formulario));
   }
@@ -71,6 +75,20 @@ public class FormularioBaseEstudanteService {
     FormularioBase formulario = formulario(id, estudante.getId());
     auditoriaService.identificarUsuario(estudante);
     formularioRepository.delete(formulario);
+  }
+
+  private LocalDate dataPreenchimento(LocalDate informada) {
+    LocalDate hoje = LocalDate.now(clock);
+    if (informada == null) {
+      return hoje;
+    }
+    if (informada.isAfter(hoje) || informada.isBefore(hoje.minusDays(1))) {
+      throw new CampoInvalidoException(
+          HttpStatus.BAD_REQUEST,
+          "dataPreenchimento",
+          "A data do registro precisa ser hoje ou ontem.");
+    }
+    return informada;
   }
 
   private Long idDoEstudante(UUID token) {
