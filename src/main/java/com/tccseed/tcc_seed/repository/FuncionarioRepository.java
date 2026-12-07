@@ -23,6 +23,9 @@ public interface FuncionarioRepository extends JpaRepository<Funcionario, Long> 
 
   Optional<Funcionario> findByToken(UUID token);
 
+  @Query("select f from Funcionario f join fetch f.ies where f.token = :token")
+  Optional<Funcionario> findComIesByToken(@Param("token") UUID token);
+
   long countByIesId(Long iesId);
 
   List<Funcionario> findByIesId(Long iesId);

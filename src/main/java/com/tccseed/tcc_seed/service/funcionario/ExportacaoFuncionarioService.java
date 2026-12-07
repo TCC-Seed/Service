@@ -286,7 +286,7 @@ public class ExportacaoFuncionarioService {
             .replaceAll("\\p{M}+", "")
             .toLowerCase(Locale.ROOT);
     String slug = INVALID_SLUG_CHARACTERS.matcher(normalized).replaceAll("-");
-    slug = slug.replaceAll("^-|-$", "");
+    slug = slug.replaceAll("(^-)|(-$)", "");
     if (slug.isBlank()) {
       return "formulario";
     }

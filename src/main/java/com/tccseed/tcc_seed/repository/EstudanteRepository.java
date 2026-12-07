@@ -22,6 +22,9 @@ public interface EstudanteRepository extends JpaRepository<Estudante, Long> {
 
   Page<Estudante> findByIesId(Long iesId, Pageable pageable);
 
+  @Query("select e.email from Estudante e where e.ies.id = :iesId")
+  Page<String> findEmailsByIesId(@Param("iesId") Long iesId, Pageable pageable);
+
   @Query("select e.ies.id from Estudante e where e.token = :token")
   Optional<Long> findIesIdByToken(@Param("token") UUID token);
 

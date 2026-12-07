@@ -70,6 +70,10 @@ _Evitar_: evento global
 Conteúdo criado por um funcionário e visível aos estudantes e funcionários vinculados à mesma IES.
 _Evitar_: comunicado global, publicação de outra IES
 
+**Comunicado institucional**:
+Mensagem enviada por um funcionário aos estudantes vinculados à sua IES, identificada pela instituição e sem identificação nominal do funcionário.
+_Evitar_: comunicado global, mensagem de funcionário para estudante de outra IES
+
 **Categoria da publicação**:
 Rótulo textual que classifica uma publicação; uma publicação pode ter várias categorias.
 _Evitar_: categoria global, tipo de publicação
