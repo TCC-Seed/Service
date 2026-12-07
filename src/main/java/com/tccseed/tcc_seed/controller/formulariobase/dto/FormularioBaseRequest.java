@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record FormularioBaseRequest(
@@ -38,4 +39,9 @@ public record FormularioBaseRequest(
         Integer secaoAcess,
     @Size(max = 5000, message = "A anotação deve ter no máximo 5000 caracteres.")
         @Schema(description = "Anotação opcional", maxLength = 5000)
-        String anotacao) {}
+        String anotacao,
+    @Schema(
+            description =
+                "Dia em que o estudante preencheu; hoje ou ontem no horário de Brasília. Ignorado na atualização.",
+            example = "2026-12-07")
+        LocalDate dataPreenchimento) {}
