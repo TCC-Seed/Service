@@ -5,6 +5,8 @@ import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -24,4 +26,6 @@ public interface FuncionarioRepository extends JpaRepository<Funcionario, Long> 
   long countByIesId(Long iesId);
 
   List<Funcionario> findByIesId(Long iesId);
+
+  Page<Funcionario> findByIesId(Long iesId, Pageable pageable);
 }

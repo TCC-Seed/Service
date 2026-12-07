@@ -5,6 +5,8 @@ import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +19,8 @@ public interface EstudanteRepository extends JpaRepository<Estudante, Long> {
   Optional<Estudante> findByTokenForUpdate(@Param("token") UUID token);
 
   List<Estudante> findByIesId(Long iesId);
+
+  Page<Estudante> findByIesId(Long iesId, Pageable pageable);
 
   @Query("select e.ies.id from Estudante e where e.token = :token")
   Optional<Long> findIesIdByToken(@Param("token") UUID token);

@@ -3,6 +3,7 @@ package com.tccseed.tcc_seed.config;
 import com.tccseed.tcc_seed.repository.UsuarioRepository;
 import com.tccseed.tcc_seed.security.JwtAuthenticationFilter;
 import com.tccseed.tcc_seed.security.JwtService;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.function.Supplier;
@@ -62,7 +63,10 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/error", "/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**")
+                // The initial REQUEST is authenticated; ASYNC only resumes that same request.
+                auth.dispatcherTypeMatchers(DispatcherType.ASYNC)
+                    .permitAll()
+                    .requestMatchers("/error", "/swagger-ui/**", "/api-docs/**", "/v3/api-docs/**")
                     .permitAll()
                     .requestMatchers("/auth/**")
                     .permitAll()

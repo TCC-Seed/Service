@@ -11,6 +11,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface FormularioBaseRepository extends JpaRepository<FormularioBase, Long> {
 
+  @Query("select r from FormularioBase r join r.estudante e where e.ies.id = :iesId order by r.id")
+  Page<FormularioBase> findAllByIesId(@Param("iesId") Long iesId, Pageable pageable);
+
   @Query(
       value =
           """
