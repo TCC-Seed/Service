@@ -39,6 +39,16 @@ class FuncionarioControllerTest {
     }
 
     @Test
+    void exclusaoInformaUltimoFuncionarioSemDadosPessoais() throws Exception {
+        when(service.consultarExclusao("principal")).thenReturn(new ExclusaoDaContaResponse(true, 3L));
+        mvc.perform(get("/funcionario/exclusao").principal(() -> "principal"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.ultimoFuncionario").value(true))
+                .andExpect(jsonPath("$.estudantes").value(3))
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
     void rejeitaCamposProtegidosETextoVazio() throws Exception {
         for (String json : new String[]{"{\"iesId\":2}", "{\"id\":2}", "{\"tipo\":\"FUNCIONARIO\"}",
                 "{\"senha\":\"nova\"}", "{\"token\":\"outro\"}", "{\"nome\":\" \"}", "{\"formacao\":\"\"}"}) {

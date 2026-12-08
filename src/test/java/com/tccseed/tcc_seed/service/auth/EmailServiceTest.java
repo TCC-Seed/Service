@@ -1,6 +1,8 @@
 package com.tccseed.tcc_seed.service.auth;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -11,6 +13,7 @@ import com.tccseed.tcc_seed.config.PasswordResetProperties;
 import jakarta.mail.Session;
 import jakarta.mail.Multipart;
 import jakarta.mail.internet.MimeMessage;
+import java.time.LocalDateTime;
 import java.util.Properties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,7 @@ class EmailServiceTest {
     properties = new PasswordResetProperties();
     properties.setName("Seed & <Saúde>");
     properties.setMailFrom("no-reply@example.test");
+    properties.setFrontendUrl("https://app.example.test/");
     service = new EmailService(mailSender, properties);
   }
 
@@ -66,6 +70,32 @@ class EmailServiceTest {
         new PasswordResetService.PasswordResetEmailRequested("user@example.test", "https://example.test", 15));
 
     verify(mailSender).send(message);
+  }
+
+  @Test
+  void confirmacaoDeSenhaAlteradaTemNomeHorarioEOCaminhoParaRecuperarSemToken() throws Exception {
+    MimeMessage message = new MimeMessage(Session.getInstance(new Properties()));
+    when(mailSender.createMimeMessage()).thenReturn(message);
+
+    service.aoAlterarSenha(
+        new SenhaAlterada("user@example.test", "Ana <B>", LocalDateTime.of(2026, 12, 8, 15, 30)));
+
+    verify(mailSender).send(message);
+    assertEquals("Sua senha foi alterada - Seed & <Saúde>", message.getSubject());
+    String content = texto(message.getContent());
+    assertTrue(content.contains("Ana &lt;B&gt;"));
+    assertTrue(content.contains("08/12/2026 às 15:30"));
+    assertTrue(content.contains("https://app.example.test/esqueci-a-senha"));
+    assertFalse(content.contains("token="));
+  }
+
+  @Test
+  void falhaNoAvisoDeSenhaAlteradaEAbsorvida() {
+    when(mailSender.createMimeMessage()).thenThrow(new IllegalStateException("SMTP indisponível"));
+
+    assertDoesNotThrow(
+        () -> service.aoAlterarSenha(
+            new SenhaAlterada("user@example.test", "Ana", LocalDateTime.of(2026, 12, 8, 15, 30))));
   }
 
   private String texto(Object content) throws Exception {

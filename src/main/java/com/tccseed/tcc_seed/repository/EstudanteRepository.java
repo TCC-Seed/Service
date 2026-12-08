@@ -33,5 +33,9 @@ public interface EstudanteRepository extends JpaRepository<Estudante, Long> {
 
   boolean existsByMatricula(String matricula);
 
+  boolean existsByMatriculaAndIdNot(String matricula, Long id);
+
+  long countByIesId(Long iesId);
+
   Optional<Estudante> findByToken(java.util.UUID token);
 }

@@ -4,18 +4,25 @@ import com.tccseed.tcc_seed.controller.estudante.dto.*;
 import com.tccseed.tcc_seed.domain.entity.*;
 import com.tccseed.tcc_seed.domain.enums.TipoUsuario;
 import com.tccseed.tcc_seed.repository.*;
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import com.tccseed.tcc_seed.service.auth.SenhaAlterada;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -28,12 +35,16 @@ class EstudanteServiceTest {
     @Mock EstudanteRepository estudantes;
     @Mock AuditoriaService auditoria;
     @Mock PasswordEncoder encoder;
+    @Mock ApplicationEventPublisher eventos;
+    @Mock Clock clock;
     @InjectMocks EstudanteService service;
     Estudante estudante;
     UUID token;
 
     @BeforeEach
     void preparar() {
+        lenient().when(clock.instant()).thenReturn(Instant.parse("2026-12-08T18:30:00Z"));
+        lenient().when(clock.getZone()).thenReturn(ZoneId.of("America/Sao_Paulo"));
         token = UUID.randomUUID();
         estudante = new Estudante();
         estudante.setId(10L);
@@ -133,6 +144,48 @@ class EstudanteServiceTest {
         ordem.verify(auditoria).identificarUsuario(estudante);
         ordem.verify(encoder).encode(" nova ");
         ordem.verify(estudantes).flush();
+        verify(eventos).publishEvent(
+                new SenhaAlterada("ana@example.com", "Ana", LocalDateTime.of(2026, 12, 8, 15, 30)));
+    }
+
+    @Test
+    void senhaIncorretaNaoAvisaPorEmail() {
+        bloquear();
+        status(HttpStatus.FORBIDDEN, () -> service.alterarSenha(token.toString(), new SenhaAtualizacaoRequest("errada", "nova")));
+        verifyNoInteractions(eventos);
+    }
+
+    @Test
+    void emailDeOutraContaApontaOCampo() {
+        bloquear();
+        when(usuarios.existsByEmailIgnoreCaseAndIdNot("outra@example.com", 10L)).thenReturn(true);
+        conflito("email", "Este e-mail já está cadastrado.",
+                new EstudanteAtualizacaoRequest(" Outra@Example.com ", null, null, null, null, null, null));
+    }
+
+    @Test
+    void usernameDeOutraContaApontaOCampo() {
+        bloquear();
+        when(usuarios.existsByUsernameAndIdNot("bia", 10L)).thenReturn(true);
+        conflito("username", "Este usuário já está em uso.",
+                new EstudanteAtualizacaoRequest(null, " bia ", null, null, null, null, null));
+    }
+
+    @Test
+    void matriculaDeOutroEstudanteApontaOCampo() {
+        bloquear();
+        when(estudantes.existsByMatriculaAndIdNot("999", 10L)).thenReturn(true);
+        conflito("matricula", "Esta matrícula já está cadastrada.",
+                new EstudanteAtualizacaoRequest(null, null, null, " 999 ", null, null, null));
+    }
+
+    @Test
+    void oProprioEmailEmOutraCaixaNaoConflita() {
+        bloquear();
+        var resposta = service.atualizar(token.toString(),
+                new EstudanteAtualizacaoRequest("ANA@example.com", null, null, null, null, null, null));
+        assertEquals("ana@example.com", resposta.email());
+        verify(usuarios).existsByEmailIgnoreCaseAndIdNot("ana@example.com", 10L);
     }
 
     @Test
@@ -152,6 +205,13 @@ class EstudanteServiceTest {
     }
     private EstudanteAtualizacaoRequest patch() {
         return new EstudanteAtualizacaoRequest(null, " ana.nova ", null, " 456 ", null, null, null);
+    }
+    private void conflito(String campo, String mensagem, EstudanteAtualizacaoRequest request) {
+        var erro = assertThrows(CampoInvalidoException.class, () -> service.atualizar(token.toString(), request));
+        assertEquals(HttpStatus.CONFLICT, erro.getStatusCode());
+        assertEquals(campo, erro.getCampo());
+        assertEquals(mensagem, erro.getReason());
+        verify(estudantes, never()).flush();
     }
     private void status(HttpStatus esperado, Runnable action) {
         assertEquals(esperado, assertThrows(ResponseStatusException.class, action::run).getStatusCode());

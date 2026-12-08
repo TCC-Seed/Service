@@ -1,6 +1,7 @@
 package com.tccseed.tcc_seed.controller.funcionario;
 
 import com.tccseed.tcc_seed.controller.funcionario.dto.ContaExclusaoRequest;
+import com.tccseed.tcc_seed.controller.funcionario.dto.ExclusaoDaContaResponse;
 import com.tccseed.tcc_seed.controller.funcionario.dto.FuncionarioAtualizacaoRequest;
 import com.tccseed.tcc_seed.controller.funcionario.dto.FuncionarioResponse;
 import com.tccseed.tcc_seed.controller.funcionario.dto.SenhaAtualizacaoRequest;
@@ -40,6 +41,17 @@ public class FuncionarioController {
         .body(service.consultar(principal.getName()));
   }
 
+  @GetMapping("/exclusao")
+  @Operation(
+      summary = "Consultar o que a exclusão da própria conta apaga",
+      description =
+          "Informa se o funcionário é o último da IES e quantos estudantes seriam apagados com ela. Não devolve dados pessoais.")
+  public ResponseEntity<ExclusaoDaContaResponse> consultarExclusao(Principal principal) {
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .body(service.consultarExclusao(principal.getName()));
+  }
+
   @PatchMapping
   @Operation(
       summary = "Editar os próprios dados",
@@ -55,7 +67,8 @@ public class FuncionarioController {
   @PatchMapping("/senha")
   @Operation(
       summary = "Trocar a própria senha",
-      description = "Exige a senha atual. Invalida todos os tokens anteriores e exige novo login.")
+      description =
+          "Exige a senha atual. Invalida todos os tokens anteriores, exige novo login e avisa o titular por e-mail.")
   public ResponseEntity<Void> alterarSenha(
       Principal principal, @Valid @RequestBody SenhaAtualizacaoRequest request) {
     service.alterarSenha(principal.getName(), request);

@@ -287,9 +287,13 @@ E-mail é normalizado para minúsculas; espaços externos de username, nome,
 matrícula e país são removidos. Senhas são preservadas exatamente como informadas
 e seguem a política existente, sem tamanho mínimo. Senha atual incorreta retorna
 403; falta de autenticação ou token expirado/revogado retorna 401; dados inválidos
-retornam 400 e conflitos de unicidade retornam 409. Trocar username não invalida
-o token atual, mas os próximos logins usam o novo nome. Trocar a senha renova o UUID
-de acesso na mesma transação, exigindo novo login em todos os dispositivos.
+retornam 400 e conflitos de unicidade retornam 409 com o campo em `errors`
+(`email`, `username` ou `matricula`), por exemplo
+`{"status":409,"errors":{"email":"Este e-mail já está cadastrado."}}`. Trocar
+username não invalida o token atual, mas os próximos logins usam o novo nome.
+Trocar a senha renova o UUID de acesso na mesma transação, exigindo novo login em
+todos os dispositivos, e envia ao titular um e-mail de aviso com a data e a hora da
+troca (horário de Brasília) e o caminho para recuperar o acesso, sem link de token.
 
 As escritas bloqueiam o cadastro durante a transação e identificam o autor antes
 das alterações para os triggers de auditoria. A exclusão usa a entidade com herança
@@ -315,14 +319,16 @@ usuário na rota ou no corpo para selecionar outra conta.
 | --- | --- |
 | `GET /funcionario` | Consulta os próprios dados: `id`, `email`, `username`, `nome`, `formacao` e `iesId` |
 | `PATCH /funcionario` | Edição parcial de `nome`, `formacao`, `email` e `username`; IES fixa |
-| `PATCH /funcionario/senha` | Exige `senhaAtual` e `novaSenha`; invalida todos os tokens anteriores e limpa o cookie |
+| `PATCH /funcionario/senha` | Exige `senhaAtual` e `novaSenha`; invalida todos os tokens anteriores, limpa o cookie e avisa o titular por e-mail |
+| `GET /funcionario/exclusao` | Informa `ultimoFuncionario` e quantos `estudantes` a exclusão apagaria, sem dados pessoais, para a tela avisar antes de confirmar |
 | `DELETE /funcionario` | Exige `senhaAtual`; remove só a própria conta ou, sendo o último funcionário, a IES e todos os estudantes e suas contas |
 
 As respostas não expõem senha, hash, token ou chave privada da IES e usam
 `Cache-Control: no-store`. Campos ausentes ou nulos no PATCH não são alterados;
 campos desconhecidos ou protegidos, como `id`, `iesId`, `tipo`, `token` e `senha`,
 são rejeitados. E-mail é normalizado para minúsculas e espaços externos dos campos
-editáveis são removidos. Exemplo:
+editáveis são removidos. E-mail ou username de outra conta retornam 409 com o
+campo em `errors`, como no estudante. Exemplo:
 
 ```json
 {"nome":"Ana Silva","formacao":"Psicologia"}

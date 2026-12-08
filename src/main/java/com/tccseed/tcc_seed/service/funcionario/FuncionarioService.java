@@ -1,20 +1,27 @@
 package com.tccseed.tcc_seed.service.funcionario;
 
 import com.tccseed.tcc_seed.controller.funcionario.dto.ContaExclusaoRequest;
+import com.tccseed.tcc_seed.controller.funcionario.dto.ExclusaoDaContaResponse;
 import com.tccseed.tcc_seed.controller.funcionario.dto.FuncionarioAtualizacaoRequest;
 import com.tccseed.tcc_seed.controller.funcionario.dto.FuncionarioResponse;
 import com.tccseed.tcc_seed.controller.funcionario.dto.SenhaAtualizacaoRequest;
 import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import com.tccseed.tcc_seed.domain.entity.Usuario;
 import com.tccseed.tcc_seed.domain.enums.TipoUsuario;
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
+import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.IesRepository;
 import com.tccseed.tcc_seed.repository.UsuarioRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import com.tccseed.tcc_seed.service.auth.SenhaAlterada;
 import com.tccseed.tcc_seed.service.ies.IesService;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,20 +39,34 @@ public class FuncionarioService {
   private final IesService iesService;
   private final AuditoriaService auditoria;
   private final PasswordEncoder passwordEncoder;
+  private final EstudanteRepository estudantes;
+  private final ApplicationEventPublisher eventos;
+  private final Clock clock;
 
   @Transactional(readOnly = true)
   public FuncionarioResponse consultar(String principal) {
     return resposta(titular(principal, false));
   }
 
+  @Transactional(readOnly = true)
+  public ExclusaoDaContaResponse consultarExclusao(String principal) {
+    Long iesId = titular(principal, false).getIes().getId();
+    return new ExclusaoDaContaResponse(
+        funcionarios.countByIesId(iesId) == 1, estudantes.countByIesId(iesId));
+  }
+
   public FuncionarioResponse atualizar(String principal, FuncionarioAtualizacaoRequest request) {
     Funcionario funcionario = titular(principal, true);
     auditoria.identificarUsuario(funcionario);
-    if (request.email() != null) {
-      funcionario.setEmail(request.email().trim().toLowerCase(Locale.ROOT));
+    String email =
+        request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT);
+    String username = request.username() == null ? null : request.username().trim();
+    conferirDisponibilidade(funcionario.getId(), email, username);
+    if (email != null) {
+      funcionario.setEmail(email);
     }
-    if (request.username() != null) {
-      funcionario.setUsername(request.username().trim());
+    if (username != null) {
+      funcionario.setUsername(username);
     }
     if (request.nome() != null) {
       funcionario.setNome(request.nome().trim());
@@ -72,6 +93,9 @@ public class FuncionarioService {
     // Todos os JWTs anteriores referenciam o UUID antigo e deixam de autenticar.
     funcionario.setToken(UUID.randomUUID());
     funcionarios.flush();
+    eventos.publishEvent(
+        new SenhaAlterada(
+            funcionario.getEmail(), funcionario.getNome(), LocalDateTime.now(clock)));
   }
 
   public void excluir(String principal, ContaExclusaoRequest request) {
@@ -109,6 +133,17 @@ public class FuncionarioService {
           HttpStatus.CONFLICT,
           "A conta possui dados dependentes e não pode ser excluída.",
           exception);
+    }
+  }
+
+  private void conferirDisponibilidade(Long id, String email, String username) {
+    if (email != null && usuarios.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "email", "Este e-mail já está cadastrado.");
+    }
+    if (username != null && usuarios.existsByUsernameAndIdNot(username, id)) {
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "username", "Este usuário já está em uso.");
     }
   }
 
