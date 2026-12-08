@@ -28,4 +28,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
   boolean existsByEmailIgnoreCase(String email);
 
   boolean existsByUsername(String username);
+
+  boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+
+  boolean existsByUsernameAndIdNot(String username, Long id);
 }

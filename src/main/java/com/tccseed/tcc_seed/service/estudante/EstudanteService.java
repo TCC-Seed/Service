@@ -7,12 +7,17 @@ import com.tccseed.tcc_seed.controller.estudante.dto.SenhaAtualizacaoRequest;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.Usuario;
 import com.tccseed.tcc_seed.domain.enums.TipoUsuario;
+import com.tccseed.tcc_seed.exception.CampoInvalidoException;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.UsuarioRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import com.tccseed.tcc_seed.service.auth.SenhaAlterada;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,6 +33,8 @@ public class EstudanteService {
   private final EstudanteRepository estudantes;
   private final AuditoriaService auditoria;
   private final PasswordEncoder passwordEncoder;
+  private final ApplicationEventPublisher eventos;
+  private final Clock clock;
 
   @Transactional(readOnly = true)
   public EstudanteResponse consultar(String principal) {
@@ -37,17 +44,22 @@ public class EstudanteService {
   public EstudanteResponse atualizar(String principal, EstudanteAtualizacaoRequest request) {
     Estudante estudante = titular(principal, true);
     auditoria.identificarUsuario(estudante);
-    if (request.email() != null) {
-      estudante.setEmail(request.email().trim().toLowerCase(Locale.ROOT));
+    String email =
+        request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT);
+    String username = request.username() == null ? null : request.username().trim();
+    String matricula = request.matricula() == null ? null : request.matricula().trim();
+    conferirDisponibilidade(estudante.getId(), email, username, matricula);
+    if (email != null) {
+      estudante.setEmail(email);
     }
-    if (request.username() != null) {
-      estudante.setUsername(request.username().trim());
+    if (username != null) {
+      estudante.setUsername(username);
     }
     if (request.nome() != null) {
       estudante.setNome(request.nome().trim());
     }
-    if (request.matricula() != null) {
-      estudante.setMatricula(request.matricula().trim());
+    if (matricula != null) {
+      estudante.setMatricula(matricula);
     }
     if (request.nascimento() != null) {
       estudante.setNascimento(request.nascimento());
@@ -77,6 +89,8 @@ public class EstudanteService {
     // Todos os JWTs anteriores referenciam o UUID antigo e deixam de autenticar.
     estudante.setToken(UUID.randomUUID());
     estudantes.flush();
+    eventos.publishEvent(
+        new SenhaAlterada(estudante.getEmail(), estudante.getNome(), LocalDateTime.now(clock)));
   }
 
   public void excluir(String principal, ContaExclusaoRequest request) {
@@ -92,6 +106,21 @@ public class EstudanteService {
           HttpStatus.CONFLICT,
           "A conta possui dados dependentes e não pode ser excluída.",
           exception);
+    }
+  }
+
+  private void conferirDisponibilidade(Long id, String email, String username, String matricula) {
+    if (email != null && usuarios.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "email", "Este e-mail já está cadastrado.");
+    }
+    if (username != null && usuarios.existsByUsernameAndIdNot(username, id)) {
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "username", "Este usuário já está em uso.");
+    }
+    if (matricula != null && estudantes.existsByMatriculaAndIdNot(matricula, id)) {
+      throw new CampoInvalidoException(
+          HttpStatus.CONFLICT, "matricula", "Esta matrícula já está cadastrada.");
     }
   }
 
