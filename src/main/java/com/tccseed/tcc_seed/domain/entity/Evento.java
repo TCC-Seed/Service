@@ -14,6 +14,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import lombok.EqualsAndHashCode;
@@ -32,8 +33,14 @@ public class Evento {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @Column(nullable = false, length = 200)
+  private String titulo;
+
   @Column(name = "data_inicio", nullable = false)
   private LocalDate dataInicio;
+
+  @Column(name = "hora_inicio")
+  private LocalTime horaInicio;
 
   @Column(name = "data_fim")
   private LocalDate dataFim;

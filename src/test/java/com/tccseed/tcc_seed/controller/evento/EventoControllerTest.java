@@ -31,15 +31,15 @@ class EventoControllerTest {
   private EventoController controller;
   private final Long id = 1L;
   private final EventoCriacaoRequest criacaoRequest =
-      new EventoCriacaoRequest(
-          LocalDate.now(), null, "https://example.com", "Descrição", List.of("Tecnologia"));
+      new EventoCriacaoRequest("Feira", LocalDate.now(), null, null, "https://example.com", "Descrição", List.of("Tecnologia"));
   private final EventoAtualizacaoRequest atualizacaoRequest =
-      new EventoAtualizacaoRequest(
-          LocalDate.now(), null, "https://example.com", "Descrição", List.of("Tecnologia"), List.of(2L));
+      new EventoAtualizacaoRequest("Feira", LocalDate.now(), null, null, "https://example.com", "Descrição", List.of("Tecnologia"), List.of(2L));
   private final EventoResponse response =
       new EventoResponse(
           1L,
+          "Feira",
           LocalDate.now(),
+          null,
           null,
           "https://example.com",
           "Descrição",
