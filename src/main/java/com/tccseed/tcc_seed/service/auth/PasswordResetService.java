@@ -99,7 +99,7 @@ public class PasswordResetService {
     resetToken.setExpiresAt(now.plusSeconds(validityMinutes * 60));
     tokenRepository.save(resetToken);
 
-    String base = appProperties.getFrontendUrl().replaceAll("/+$", "");
+    String base = semBarrasFinais(appProperties.getFrontendUrl());
     String link = base + "/redefinir-senha?token=" + rawToken;
     eventPublisher.publishEvent(
         new PasswordResetEmailRequested(usuario.getEmail(), link, validityMinutes));
@@ -118,6 +118,14 @@ public class PasswordResetService {
     byte[] bytes = new byte[32];
     SECURE_RANDOM.nextBytes(bytes);
     return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+  }
+
+  private String semBarrasFinais(String url) {
+    int fim = url.length();
+    while (fim > 0 && url.charAt(fim - 1) == '/') {
+      fim--;
+    }
+    return url.substring(0, fim);
   }
 
   private String hashToken(String token) {

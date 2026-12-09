@@ -44,8 +44,7 @@ public class EstudanteService {
   public EstudanteResponse atualizar(String principal, EstudanteAtualizacaoRequest request) {
     Estudante estudante = titular(principal, true);
     auditoria.identificarUsuario(estudante);
-    String email =
-        request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT);
+    String email = request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT);
     String username = request.username() == null ? null : request.username().trim();
     String matricula = request.matricula() == null ? null : request.matricula().trim();
     conferirDisponibilidade(estudante.getId(), email, username, matricula);

@@ -57,7 +57,7 @@ public class EmailService {
   @Async("passwordResetExecutor")
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void aoAlterarSenha(SenhaAlterada evento) {
-    String recuperar = appProperties.getFrontendUrl().replaceAll("/+$", "") + "/esqueci-a-senha";
+    String recuperar = semBarrasFinais(appProperties.getFrontendUrl()) + "/esqueci-a-senha";
     try {
       String quando = evento.quando().format(QUANDO);
       MimeMessage message = mailSender.createMimeMessage();
@@ -96,6 +96,14 @@ public class EmailService {
       cause = cause.getCause();
     }
     return String.join(" -> ", causes);
+  }
+
+  private String semBarrasFinais(String url) {
+    int fim = url.length();
+    while (fim > 0 && url.charAt(fim - 1) == '/') {
+      fim--;
+    }
+    return url.substring(0, fim);
   }
 
   private String plainText(String link, long validityMinutes) {

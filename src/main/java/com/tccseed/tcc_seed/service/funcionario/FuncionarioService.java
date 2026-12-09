@@ -58,8 +58,7 @@ public class FuncionarioService {
   public FuncionarioResponse atualizar(String principal, FuncionarioAtualizacaoRequest request) {
     Funcionario funcionario = titular(principal, true);
     auditoria.identificarUsuario(funcionario);
-    String email =
-        request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT);
+    String email = request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT);
     String username = request.username() == null ? null : request.username().trim();
     conferirDisponibilidade(funcionario.getId(), email, username);
     if (email != null) {
@@ -94,8 +93,7 @@ public class FuncionarioService {
     funcionario.setToken(UUID.randomUUID());
     funcionarios.flush();
     eventos.publishEvent(
-        new SenhaAlterada(
-            funcionario.getEmail(), funcionario.getNome(), LocalDateTime.now(clock)));
+        new SenhaAlterada(funcionario.getEmail(), funcionario.getNome(), LocalDateTime.now(clock)));
   }
 
   public void excluir(String principal, ContaExclusaoRequest request) {
