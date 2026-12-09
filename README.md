@@ -571,7 +571,9 @@ o evento à IES do funcionário. Na edição, o funcionário precisa pertencer a
 IES já associada ao evento; a associação resultante deve incluir sua IES e conter
 somente IES existentes, podendo compartilhar o evento com outras instituições.
 
-`dataInicio` é obrigatória, `dataFim`, `link` e `descricao` são opcionais. O DDL
+`titulo` é obrigatório, sem espaços nas pontas, com até 200 caracteres. `dataInicio`
+é obrigatória; `horaInicio` (`HH:mm`, horário de Brasília), `dataFim`, `link` e
+`descricao` são opcionais. O DDL
 impõe que a data final não seja anterior à inicial; o DTO não valida essa relação
 antes da persistência. Categorias devem ser informadas como lista, que pode estar
 vazia; cada item tem até 100 caracteres. Itens nulos ou em branco são rejeitados,

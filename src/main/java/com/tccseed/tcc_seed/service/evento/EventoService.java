@@ -12,6 +12,7 @@ import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.IesRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -93,7 +94,9 @@ public class EventoService {
   private void preencher(Evento evento, EventoAtualizacaoRequest request) {
     preencher(
         evento,
+        request.titulo(),
         request.dataInicio(),
+        request.horaInicio(),
         request.dataFim(),
         request.link(),
         request.descricao(),
@@ -103,7 +106,9 @@ public class EventoService {
   private void preencher(Evento evento, EventoCriacaoRequest request) {
     preencher(
         evento,
+        request.titulo(),
         request.dataInicio(),
+        request.horaInicio(),
         request.dataFim(),
         request.link(),
         request.descricao(),
@@ -112,12 +117,16 @@ public class EventoService {
 
   private void preencher(
       Evento evento,
+      String titulo,
       LocalDate dataInicio,
+      LocalTime horaInicio,
       LocalDate dataFim,
       String link,
       String descricao,
       List<String> categorias) {
+    evento.setTitulo(titulo.trim());
     evento.setDataInicio(dataInicio);
+    evento.setHoraInicio(horaInicio);
     evento.setDataFim(dataFim);
     evento.setLink(link);
     evento.setDescricao(descricao);

@@ -29,8 +29,10 @@ CREATE TABLE IES
 
 CREATE TABLE EVENTO
 (
-    id          SERIAL NOT NULL,
-    data_inicio DATE   NOT NULL,
+    id          SERIAL       NOT NULL,
+    titulo      VARCHAR(200) NOT NULL,
+    data_inicio DATE         NOT NULL,
+    hora_inicio TIME,
     data_fim    DATE,
     link        VARCHAR(500),
     descricao   TEXT,

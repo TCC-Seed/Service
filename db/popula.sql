@@ -18,12 +18,12 @@ VALUES (1, 'Universidade de Brasília', rpad('seed-ies-1', 43, '1'), 'Plano Pilo
        (5, 'Faculdade do Cerrado', rpad('seed-ies-5', 43, '5'), 'Gama')
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO evento (id, data_inicio, data_fim, link, descricao)
-VALUES (1, '2026-11-10', '2026-11-10', 'https://seed.example/eventos/1', 'Feira de projetos de tecnologia.'),
-       (2, '2026-11-15', '2026-11-16', 'https://seed.example/eventos/2', 'Encontro de saúde e bem-estar.'),
-       (3, '2026-11-20', NULL, 'https://seed.example/eventos/3', 'Palestra sobre pesquisa acadêmica.'),
-       (4, '2026-12-01', '2026-12-02', 'https://seed.example/eventos/4', 'Semana de inovação universitária.'),
-       (5, '2026-12-05', '2026-12-05', 'https://seed.example/eventos/5', 'Oficina de planejamento de estudos.')
+INSERT INTO evento (id, titulo, data_inicio, hora_inicio, data_fim, link, descricao)
+VALUES (1, 'Feira de projetos', '2026-11-10', '14:00', '2026-11-10', 'https://seed.example/eventos/1', 'Feira de projetos de tecnologia.'),
+       (2, 'Encontro de bem-estar', '2026-11-15', '09:00', '2026-11-16', 'https://seed.example/eventos/2', 'Encontro de saúde e bem-estar.'),
+       (3, 'Palestra de pesquisa', '2026-11-20', NULL, NULL, 'https://seed.example/eventos/3', 'Palestra sobre pesquisa acadêmica.'),
+       (4, 'Semana de inovação', '2026-12-01', '19:30', '2026-12-02', 'https://seed.example/eventos/4', 'Semana de inovação universitária.'),
+       (5, 'Oficina de estudos', '2026-12-05', '10:00', '2026-12-05', 'https://seed.example/eventos/5', 'Oficina de planejamento de estudos.')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO categoria_evento (id_evento, categoria)
