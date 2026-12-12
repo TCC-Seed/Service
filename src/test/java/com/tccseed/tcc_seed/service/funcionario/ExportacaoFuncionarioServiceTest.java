@@ -137,23 +137,38 @@ class ExportacaoFuncionarioServiceTest {
 
     Map<String, String> arquivos = exportar();
 
+    String codigo = codigoDoEstudante(arquivos);
+    assertTrue(codigo.matches("E[0-9a-f]{10}"));
     assertEquals(
-        "\ufeff\"id\",\"nome\",\"matricula\",\"nascimento\",\"genero\",\"pais_origem\"\r\n"
-            + "\"11\",\"Ána, \"\"Silva\"\"\nLinha\",\"M-11\",\"2000-01-02\",\"feminino\",\"Brasil\"\r\n",
+        "\ufeff\"codigo_estudante\",\"nascimento\",\"genero\",\"pais_origem\"\r\n"
+            + "\""
+            + codigo
+            + "\",\"2000-01-02\",\"feminino\",\"Brasil\"\r\n",
         arquivos.get("estudantes.csv"));
+    assertFalse(arquivos.values().stream().anyMatch(csv -> csv.contains("Silva")));
+    assertFalse(arquivos.values().stream().anyMatch(csv -> csv.contains("M-11")));
     assertTrue(arquivos.get("funcionarios.csv").contains("\"'=SUM(A1:A2)\""));
     assertTrue(
         arquivos
             .get("funcionarios.csv")
             .startsWith("\ufeff\"id\",\"nome\",\"formacao\"\r\n"));
-    assertTrue(arquivos.get("formularios_base/respostas.csv").contains("\"11\""));
+    assertTrue(
+        arquivos
+            .get("formularios_base/respostas.csv")
+            .startsWith("\ufeff\"id\",\"codigo_estudante\",\"data_preenchimento\""));
+    assertTrue(arquivos.get("formularios_base/respostas.csv").contains("\"" + codigo + "\""));
+    assertFalse(arquivos.get("formularios_base/respostas.csv").contains(",\"11\","));
     assertTrue(arquivos.get("formularios_base/respostas.csv").contains("\"'=2+2\""));
     assertTrue(arquivos.get("formularios_base/respostas.csv").contains("secao_bem_estar"));
     assertTrue(arquivos.get("formularios_base/respostas.csv").contains(",\"5\","));
     assertTrue(
         arquivos
             .get("formularios_personalizados/40-saude-bem-estar/respostas.csv")
-            .contains("\"61\",\"11\",\"2026-10-30\",\"true\""));
+            .contains("\"61\",\"" + codigo + "\",\"2026-10-30\",\"true\""));
+    assertTrue(
+        arquivos
+            .get("formularios_personalizados/40-saude-bem-estar/respostas.csv")
+            .startsWith("\ufeff\"id\",\"codigo_estudante\","));
     assertTrue(
         arquivos
             .get("formularios_personalizados/40-saude-bem-estar/formulario.csv")
@@ -217,6 +232,30 @@ class ExportacaoFuncionarioServiceTest {
         arquivos
             .get("formularios_personalizados/90-sem-respostas/respostas.csv")
             .contains("\"90\""));
+  }
+
+  @Test
+  void cadaExportacaoGeraCodigosNovos() throws Exception {
+    Estudante estudante = estudante(11L, "Ana");
+    when(funcionarios.findIesIdByToken(TOKEN)).thenReturn(java.util.Optional.of(IES_DA_SESSAO));
+    when(estudantes.findByIesId(eq(IES_DA_SESSAO), any()))
+        .thenAnswer(invocation -> pagina(List.of(estudante)));
+    when(funcionarios.findByIesId(eq(IES_DA_SESSAO), any()))
+        .thenAnswer(invocation -> pagina(List.of()));
+    when(formulariosBase.findAllByIesId(eq(IES_DA_SESSAO), any()))
+        .thenAnswer(invocation -> pagina(List.of()));
+    when(formularios.findAllByIesId(eq(IES_DA_SESSAO), any()))
+        .thenAnswer(invocation -> pagina(List.of()));
+
+    String primeiro = codigoDoEstudante(exportar());
+    String segundo = codigoDoEstudante(exportar());
+
+    assertFalse(primeiro.equals(segundo));
+  }
+
+  private String codigoDoEstudante(Map<String, String> arquivos) {
+    String linha = arquivos.get("estudantes.csv").split("\r\n")[1];
+    return linha.substring(1, linha.indexOf('"', 1));
   }
 
   private Map<String, String> exportar() throws Exception {

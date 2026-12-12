@@ -14,12 +14,16 @@ import com.tccseed.tcc_seed.repository.ItemRespostaFormularioPersonalizadoReposi
 import com.tccseed.tcc_seed.repository.RespostaFormularioPersonalizadoRepository;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.zip.ZipOutputStream;
@@ -39,14 +43,15 @@ import org.springframework.web.server.ResponseStatusException;
 public class ExportacaoFuncionarioService {
   private static final int PAGE_SIZE = 500;
   private static final Pattern INVALID_SLUG_CHARACTERS = Pattern.compile("[^a-z0-9]+");
+  private static final SecureRandom ALEATORIO = new SecureRandom();
 
   private static final List<String> ESTUDANTE_HEADERS =
-      List.of("id", "nome", "matricula", "nascimento", "genero", "pais_origem");
+      List.of("codigo_estudante", "nascimento", "genero", "pais_origem");
   private static final List<String> FUNCIONARIO_HEADERS = List.of("id", "nome", "formacao");
   private static final List<String> FORMULARIO_BASE_HEADERS =
       List.of(
           "id",
-          "id_estudante",
+          "codigo_estudante",
           "data_preenchimento",
           "secao_autoconhecimento",
           "secao_hidratacao",
@@ -70,7 +75,7 @@ public class ExportacaoFuncionarioService {
           "formulario.csv",
           List.of("id", "titulo", "quantidade_perguntas", "status_resposta"),
           "respostas.csv",
-          List.of("id", "id_usuario", "data_preenchimento", "preenchida"),
+          List.of("id", "codigo_estudante", "data_preenchimento", "preenchida"),
           "perguntas.csv",
           List.of("id_formulario", "id_pergunta", "enunciado"),
           "itens_resposta.csv",
@@ -90,10 +95,11 @@ public class ExportacaoFuncionarioService {
     Long iesId = localizarIes(token);
     ZipOutputStream zip = new ZipOutputStream(output);
     CsvZipWriter csv = new CsvZipWriter(zip);
-    escreverEstudantes(csv, iesId);
+    Codigos codigos = new Codigos();
+    escreverEstudantes(csv, iesId, codigos);
     escreverFuncionarios(csv, iesId);
-    escreverFormulariosBase(csv, iesId);
-    escreverFormulariosPersonalizados(csv, iesId);
+    escreverFormulariosBase(csv, iesId, codigos);
+    escreverFormulariosPersonalizados(csv, iesId, codigos);
     zip.finish();
     zip.flush();
   }
@@ -113,16 +119,15 @@ public class ExportacaoFuncionarioService {
     }
   }
 
-  private void escreverEstudantes(CsvZipWriter csv, Long iesId) throws IOException {
+  private void escreverEstudantes(CsvZipWriter csv, Long iesId, Codigos codigos)
+      throws IOException {
     csv.start("estudantes.csv", ESTUDANTE_HEADERS);
     percorrer(
         estudanteRepository.findByIesId(iesId, pageable()),
         pageRequest -> estudanteRepository.findByIesId(iesId, pageRequest),
         estudante ->
             csv.row(
-                estudante.getId(),
-                estudante.getNome(),
-                estudante.getMatricula(),
+                codigos.de(estudante.getId()),
                 estudante.getNascimento(),
                 estudante.getGenero() == null ? null : estudante.getGenero().getValor(),
                 estudante.getPaisOrigem()));
@@ -139,19 +144,21 @@ public class ExportacaoFuncionarioService {
     csv.end();
   }
 
-  private void escreverFormulariosBase(CsvZipWriter csv, Long iesId) throws IOException {
+  private void escreverFormulariosBase(CsvZipWriter csv, Long iesId, Codigos codigos)
+      throws IOException {
     csv.start("formularios_base/respostas.csv", FORMULARIO_BASE_HEADERS);
     percorrer(
         formularioBaseRepository.findAllByIesId(iesId, pageable()),
         pageRequest -> formularioBaseRepository.findAllByIesId(iesId, pageRequest),
-        resposta -> escreverRespostaBase(csv, resposta));
+        resposta -> escreverRespostaBase(csv, resposta, codigos));
     csv.end();
   }
 
-  private void escreverRespostaBase(CsvZipWriter csv, FormularioBase resposta) throws IOException {
+  private void escreverRespostaBase(CsvZipWriter csv, FormularioBase resposta, Codigos codigos)
+      throws IOException {
     csv.row(
         resposta.getId(),
-        resposta.getEstudante().getId(),
+        codigos.de(resposta.getEstudante().getId()),
         resposta.getDataPreenchimento(),
         resposta.getSecaoAutoconhecimento(),
         resposta.getSecaoHidratacao(),
@@ -171,15 +178,17 @@ public class ExportacaoFuncionarioService {
         resposta.getAnotacao());
   }
 
-  private void escreverFormulariosPersonalizados(CsvZipWriter csv, Long iesId) throws IOException {
+  private void escreverFormulariosPersonalizados(CsvZipWriter csv, Long iesId, Codigos codigos)
+      throws IOException {
     percorrer(
         formularioRepository.findAllByIesId(iesId, pageable()),
         pageRequest -> formularioRepository.findAllByIesId(iesId, pageRequest),
-        formulario -> escreverFormularioPersonalizado(csv, iesId, formulario));
+        formulario -> escreverFormularioPersonalizado(csv, iesId, formulario, codigos));
   }
 
   private void escreverFormularioPersonalizado(
-      CsvZipWriter csv, Long iesId, FormularioPersonalizado formulario) throws IOException {
+      CsvZipWriter csv, Long iesId, FormularioPersonalizado formulario, Codigos codigos)
+      throws IOException {
     String base =
         "formularios_personalizados/"
             + formulario.getId()
@@ -195,7 +204,7 @@ public class ExportacaoFuncionarioService {
     csv.end();
 
     csv.start(base + "respostas.csv", CUSTOM_HEADERS.get("respostas.csv"));
-    escreverTentativasCompletas(csv, formulario.getId(), iesId, null);
+    escreverTentativasCompletas(csv, formulario.getId(), iesId, null, codigos);
     csv.end();
 
     csv.start(base + "perguntas.csv", CUSTOM_HEADERS.get("perguntas.csv"));
@@ -206,12 +215,13 @@ public class ExportacaoFuncionarioService {
     csv.end();
 
     csv.start(base + "itens_resposta.csv", CUSTOM_HEADERS.get("itens_resposta.csv"));
-    escreverTentativasCompletas(csv, formulario.getId(), iesId, csv);
+    escreverTentativasCompletas(csv, formulario.getId(), iesId, csv, codigos);
     csv.end();
   }
 
   private void escreverTentativasCompletas(
-      CsvZipWriter csv, Long formularioId, Long iesId, CsvZipWriter itensCsv) throws IOException {
+      CsvZipWriter csv, Long formularioId, Long iesId, CsvZipWriter itensCsv, Codigos codigos)
+      throws IOException {
     Page<RespostaFormularioPersonalizado> page =
         respostaRepository.findByFormularioAndIes(formularioId, iesId, pageable());
     while (true) {
@@ -232,7 +242,7 @@ public class ExportacaoFuncionarioService {
           if (itensCsv == null) {
             csv.row(
                 resposta.getId(),
-                resposta.getUsuario().getId(),
+                codigos.de(resposta.getUsuario().getId()),
                 resposta.getDataPreenchimento(),
                 true);
           } else {
@@ -293,6 +303,23 @@ public class ExportacaoFuncionarioService {
       return "formulario";
     }
     return slug.length() > 80 ? slug.substring(0, 80).replaceAll("-$", "") : slug;
+  }
+
+  private static final class Codigos {
+    private final Map<Long, String> porEstudante = new HashMap<>();
+    private final Set<String> usados = new HashSet<>();
+
+    String de(Long estudanteId) {
+      return porEstudante.computeIfAbsent(estudanteId, ignored -> novo());
+    }
+
+    private String novo() {
+      String codigo;
+      do {
+        codigo = "E" + String.format("%010x", ALEATORIO.nextLong() & 0xFF_FFFF_FFFFL);
+      } while (!usados.add(codigo));
+      return codigo;
+    }
   }
 
   @FunctionalInterface
