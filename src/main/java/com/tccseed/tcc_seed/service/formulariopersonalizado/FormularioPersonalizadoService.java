@@ -17,7 +17,10 @@ import com.tccseed.tcc_seed.repository.FormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.RespostaFormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -44,6 +47,7 @@ public class FormularioPersonalizadoService {
   private final FuncionarioRepository funcionarioRepository;
   private final EstudanteRepository estudanteRepository;
   private final AuditoriaService auditoriaService;
+  private final Clock clock;
 
   public FormularioResponse criar(FormularioRequest request, String token) {
     Funcionario funcionario = funcionario(token);
@@ -52,6 +56,7 @@ public class FormularioPersonalizadoService {
         perguntaService.resolvePerguntas(request.perguntas());
     FormularioPersonalizado formulario = new FormularioPersonalizado();
     formulario.setTitulo(request.titulo().trim());
+    formulario.setPrazo(prazoValido(request.prazo(), null));
     formulario.setIes(funcionario.getIes());
     formulario.setCriadoEm(LocalDateTime.now());
     formulario = formularioRepository.save(formulario);
@@ -62,7 +67,10 @@ public class FormularioPersonalizadoService {
   @Transactional(readOnly = true)
   public Page<FormularioResumoResponse> listarFuncionario(String token, int page, int size) {
     Long iesId = funcionario(token).getIes().getId();
-    return formularioRepository.findResumosByIesId(iesId, pageable(page, size));
+    LocalDate hoje = hoje();
+    return formularioRepository
+        .findResumosByIesId(iesId, pageable(page, size))
+        .map(resumo -> resumo.noDia(resumo.statusResposta(), hoje));
   }
 
   @Transactional(readOnly = true)
@@ -92,12 +100,25 @@ public class FormularioPersonalizadoService {
           "Não é possível alterar as perguntas de um formulário que já possui respostas.");
     }
     formulario.setTitulo(request.titulo().trim());
+    formulario.setPrazo(prazoValido(request.prazo(), formulario.getPrazo()));
     if (mudouPerguntas) {
       vinculoRepository.deleteByFormularioId(id);
       salvarVinculos(formulario, novas);
     }
     return resposta(
         formulario, mudouPerguntas ? novas : vinculoRepository.findPerguntasByFormularioId(id));
+  }
+
+  public FormularioResponse encerrar(Long id, String token) {
+    Funcionario funcionario = funcionario(token);
+    auditoriaService.identificarUsuario(funcionario);
+    FormularioPersonalizado formulario = formularioDetalhado(id, funcionario.getIes().getId());
+    if (formulario.getEncerradoEm() == null) {
+      formulario.setEncerradoEm(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+    }
+    return resposta(
+        formulario,
+        formulario.getVinculos().stream().map(FormularioPergunta::getPergunta).toList());
   }
 
   public void excluir(Long id, String token) {
@@ -123,8 +144,11 @@ public class FormularioPersonalizadoService {
   @Transactional(readOnly = true)
   public List<FormularioResumoResponse> listarEstudante(String token) {
     Estudante estudante = estudante(token);
+    LocalDate hoje = hoje();
     List<FormularioResumoResponse> resumos =
-        formularioRepository.listarResumosByIesId(estudante.getIes().getId());
+        formularioRepository.listarResumosByIesId(estudante.getIes().getId()).stream()
+            .map(resumo -> resumo.noDia(resumo.statusResposta(), hoje))
+            .toList();
     if (resumos.isEmpty()) {
       return resumos;
     }
@@ -152,8 +176,7 @@ public class FormularioPersonalizadoService {
                               && r.quantidadePerguntas() > 0
                           ? "preenchido"
                           : "incompleto";
-              return new FormularioResumoResponse(
-                  r.id(), r.titulo(), r.quantidadePerguntas(), situacao);
+              return r.noDia(situacao, hoje);
             })
         .toList();
   }
@@ -185,7 +208,22 @@ public class FormularioPersonalizadoService {
         formulario.getTitulo(),
         perguntas.stream()
             .map(p -> new PerguntaFormularioResponse(p.getId(), p.getEnunciado()))
-            .toList());
+            .toList(),
+        formulario.getPrazo(),
+        formulario.getEncerradoEm(),
+        formulario.aceitaRespostas(hoje()));
+  }
+
+  private LocalDate prazoValido(LocalDate prazo, LocalDate atual) {
+    if (prazo != null && !prazo.equals(atual) && prazo.isBefore(hoje())) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "O prazo não pode ser uma data passada.");
+    }
+    return prazo;
+  }
+
+  private LocalDate hoje() {
+    return LocalDate.now(clock);
   }
 
   private Funcionario funcionario(String token) {

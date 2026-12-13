@@ -1,14 +1,19 @@
 package com.tccseed.tcc_seed.service.formulariopersonalizado;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioRequest;
+import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResponse;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.PerguntaFormularioRequest;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.RespostaStatusProjection;
@@ -27,6 +32,11 @@ import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +44,7 @@ import org.mockito.InjectMocks;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -49,12 +60,16 @@ class FormularioPersonalizadoServiceTest {
   @Mock PerguntaFormularioPersonalizadoService perguntaService;
   @Mock AuditoriaService auditoriaService;
 
+  @Mock Clock clock;
+
   @InjectMocks FormularioPersonalizadoService service;
 
   private Funcionario funcionario;
 
   @BeforeEach
   void setUp() {
+    lenient().when(clock.instant()).thenReturn(Instant.parse("2026-12-13T15:00:00Z"));
+    lenient().when(clock.getZone()).thenReturn(ZoneId.of("America/Sao_Paulo"));
     Ies ies = new Ies();
     ies.setId(9L);
     funcionario = new Funcionario();
@@ -240,6 +255,62 @@ class FormularioPersonalizadoServiceTest {
     ResponseStatusException exception = assertThrows(
         ResponseStatusException.class, () -> service.listarEstudante("token-invalido"));
     assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+  }
+
+  @Test
+  void encerrarMarcaAHoraUmaVezSoEDeixaDeAceitarRespostas() {
+    permitirFuncionario();
+    FormularioPersonalizado formulario = new FormularioPersonalizado();
+    formulario.setId(22L);
+    formulario.setTitulo("Provas");
+    when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
+
+    FormularioResponse resposta = service.encerrar(22L, TOKEN);
+
+    assertEquals(LocalDateTime.of(2026, 12, 13, 12, 0), formulario.getEncerradoEm());
+    assertFalse(resposta.aceitaRespostas());
+    formulario.setEncerradoEm(LocalDateTime.of(2026, 12, 1, 8, 0));
+    service.encerrar(22L, TOKEN);
+    assertEquals(LocalDateTime.of(2026, 12, 1, 8, 0), formulario.getEncerradoEm());
+    verify(auditoriaService, times(2)).identificarUsuario(funcionario);
+  }
+
+  @Test
+  void criarComPrazoPassadoRetorna400() {
+    permitirFuncionario();
+
+    ResponseStatusException exception =
+        assertThrows(
+            ResponseStatusException.class,
+            () ->
+                service.criar(
+                    new FormularioRequest(
+                        "Provas",
+                        List.of(new PerguntaFormularioRequest("Como foi?")),
+                        LocalDate.of(2026, 12, 12)),
+                    TOKEN));
+
+    assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+    verify(formularioRepository, never()).save(any());
+  }
+
+  @Test
+  void listaTrazOPrazoEQuemNaoAceitaMaisRespostas() {
+    permitirFuncionario();
+    when(formularioRepository.findResumosByIesId(eq(9L), any()))
+        .thenReturn(
+            new PageImpl<>(
+                List.of(
+                    new FormularioResumoResponse(1L, "Aberto", 2, LocalDate.of(2026, 12, 13), null),
+                    new FormularioResumoResponse(2L, "Vencido", 2, LocalDate.of(2026, 12, 12), null),
+                    new FormularioResumoResponse(
+                        3L, "Encerrado", 2, null, LocalDateTime.of(2026, 12, 10, 9, 0)))));
+
+    List<FormularioResumoResponse> resumos =
+        service.listarFuncionario(TOKEN, 0, 20).getContent();
+
+    assertEquals(List.of(true, false, false), resumos.stream().map(FormularioResumoResponse::aceitaRespostas).toList());
+    assertEquals(LocalDate.of(2026, 12, 13), resumos.getFirst().prazo());
   }
 
   private void permitirFuncionario() {

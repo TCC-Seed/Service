@@ -149,7 +149,9 @@ CREATE TABLE FORMULARIO_PERSONALIZADO
     id        SERIAL       NOT NULL,
     titulo    VARCHAR(100) NOT NULL,
     id_ies    SMALLINT     NOT NULL,
-    criado_em TIMESTAMP    NOT NULL DEFAULT now(),
+    criado_em    TIMESTAMP    NOT NULL DEFAULT now(),
+    prazo        DATE,
+    encerrado_em TIMESTAMP,
     CONSTRAINT pk_formulario_personalizado PRIMARY KEY (id),
     CONSTRAINT fk_formulario_personalizado_ies FOREIGN KEY (id_ies)
         REFERENCES IES (id)

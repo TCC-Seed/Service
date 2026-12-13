@@ -88,6 +88,16 @@ public class FormularioPersonalizadoFuncionarioController {
     return formularioService.atualizar(id, request, authentication.getName());
   }
 
+  @PostMapping("/{id}/encerrar")
+  @Operation(
+      summary = "Encerrar o formulário personalizado",
+      description =
+          "Para de aceitar respostas, de vez. O estudante continua vendo o formulário e as"
+              + " próprias respostas, mas não envia, não edita nem exclui. Idempotente.")
+  public FormularioResponse encerrar(@PathVariable Long id, Authentication authentication) {
+    return formularioService.encerrar(id, authentication.getName());
+  }
+
   @DeleteMapping("/{id}")
   @Operation(summary = "Excluir formulário personalizado")
   public ResponseEntity<Void> excluir(@PathVariable Long id, Authentication authentication) {
