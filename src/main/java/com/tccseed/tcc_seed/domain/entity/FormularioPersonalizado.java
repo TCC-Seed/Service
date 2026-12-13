@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +47,21 @@ public class FormularioPersonalizado {
   @Column(name = "criado_em", nullable = false)
   private LocalDateTime criadoEm;
 
+  @Column(name = "prazo")
+  private LocalDate prazo;
+
+  @Column(name = "encerrado_em")
+  private LocalDateTime encerradoEm;
+
   @OneToMany(mappedBy = "formulario", fetch = FetchType.LAZY)
   private List<FormularioPergunta> vinculos = new ArrayList<>();
+
+  public boolean aceitaRespostas(LocalDate hoje) {
+    return aceitaRespostas(prazo, encerradoEm, hoje);
+  }
+
+  public static boolean aceitaRespostas(
+      LocalDate prazo, LocalDateTime encerradoEm, LocalDate hoje) {
+    return encerradoEm == null && (prazo == null || !hoje.isAfter(prazo));
+  }
 }

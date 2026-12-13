@@ -18,6 +18,7 @@ import com.tccseed.tcc_seed.repository.ItemRespostaFormularioPersonalizadoReposi
 import com.tccseed.tcc_seed.repository.PerguntaFormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.repository.RespostaFormularioPersonalizadoRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -47,11 +48,13 @@ public class RespostaFormularioPersonalizadoService {
   private final PerguntaFormularioPersonalizadoRepository perguntaRepository;
   private final FormularioPersonalizadoService formularioService;
   private final AuditoriaService auditoriaService;
+  private final Clock clock;
 
   public RespostaResponse criar(Long formularioId, RespostaRequest request, String token) {
     Estudante estudante = estudante(token);
     auditoriaService.identificarUsuario(estudante);
     FormularioPersonalizado formulario = formulario(formularioId, estudante.getIes().getId());
+    exigirAberto(formulario);
     List<ItemRespostaFormularioPersonalizado> itens =
         validarItens(formularioId, request.respostas());
     RespostaFormularioPersonalizado resposta = new RespostaFormularioPersonalizado();
@@ -74,7 +77,7 @@ public class RespostaFormularioPersonalizadoService {
       Long formularioId, Long respostaId, RespostaRequest request, String token) {
     Estudante estudante = estudante(token);
     auditoriaService.identificarUsuario(estudante);
-    formulario(formularioId, estudante.getIes().getId());
+    exigirAberto(formulario(formularioId, estudante.getIes().getId()));
     RespostaFormularioPersonalizado resposta =
         respostaRepository
             .findOwned(respostaId, formularioId, estudante.getId())
@@ -90,7 +93,7 @@ public class RespostaFormularioPersonalizadoService {
   public void excluirMinhaResposta(Long formularioId, Long respostaId, String token) {
     Estudante estudante = estudante(token);
     auditoriaService.identificarUsuario(estudante);
-    formulario(formularioId, estudante.getIes().getId());
+    exigirAberto(formulario(formularioId, estudante.getIes().getId()));
     RespostaFormularioPersonalizado resposta =
         respostaRepository
             .findOwned(respostaId, formularioId, estudante.getId())
@@ -212,6 +215,13 @@ public class RespostaFormularioPersonalizadoService {
       return UUID.fromString(token);
     } catch (IllegalArgumentException e) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Funcionário não encontrado.", e);
+    }
+  }
+
+  private void exigirAberto(FormularioPersonalizado formulario) {
+    if (!formulario.aceitaRespostas(LocalDate.now(clock))) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "O formulário não aceita mais respostas.");
     }
   }
 

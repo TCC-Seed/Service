@@ -37,13 +37,13 @@ public interface FormularioPersonalizadoRepository
 
   @Query(
       value =
-          "select new com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse(f.id, f.titulo, count(fp)) from FormularioPersonalizado f left join f.vinculos fp where f.ies.id = :iesId group by f.id, f.titulo order by f.id",
+          "select new com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse(f.id, f.titulo, count(fp), f.prazo, f.encerradoEm) from FormularioPersonalizado f left join f.vinculos fp where f.ies.id = :iesId group by f.id, f.titulo, f.prazo, f.encerradoEm order by f.id",
       countQuery = "select count(f.id) from FormularioPersonalizado f where f.ies.id = :iesId")
   Page<com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse>
       findResumosByIesId(@Param("iesId") Long iesId, Pageable pageable);
 
   @Query(
-      "select new com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse(f.id, f.titulo, count(fp)) from FormularioPersonalizado f left join f.vinculos fp where f.ies.id = :iesId group by f.id, f.titulo order by f.id")
+      "select new com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse(f.id, f.titulo, count(fp), f.prazo, f.encerradoEm) from FormularioPersonalizado f left join f.vinculos fp where f.ies.id = :iesId group by f.id, f.titulo, f.prazo, f.encerradoEm order by f.id")
   List<com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse>
       listarResumosByIesId(@Param("iesId") Long iesId);
 

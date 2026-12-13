@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.ItemRespostaRequest;
@@ -30,6 +31,11 @@ import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -56,6 +62,8 @@ class RespostaFormularioPersonalizadoServiceTest {
   @Mock FormularioPersonalizadoService formularioService;
   @Mock AuditoriaService auditoriaService;
 
+  @Mock Clock clock;
+
   @InjectMocks RespostaFormularioPersonalizadoService service;
 
   private Estudante estudante;
@@ -63,6 +71,8 @@ class RespostaFormularioPersonalizadoServiceTest {
 
   @BeforeEach
   void setUp() {
+    lenient().when(clock.instant()).thenReturn(Instant.parse("2026-12-13T15:00:00Z"));
+    lenient().when(clock.getZone()).thenReturn(ZoneId.of("America/Sao_Paulo"));
     Ies ies = new Ies();
     ies.setId(9L);
     estudante = new Estudante();
@@ -282,6 +292,40 @@ class RespostaFormularioPersonalizadoServiceTest {
     resposta.setUsuario(estudante);
     resposta.setFormulario(formulario);
     return resposta;
+  }
+
+  @Test
+  void formularioEncerradoNaoAceitaEnviarEditarNemExcluir() {
+    permitirAcessoEstudante();
+    formulario.setEncerradoEm(LocalDateTime.of(2026, 12, 12, 10, 0));
+
+    assertEquals(HttpStatus.CONFLICT, erroAoResponder().getStatusCode());
+    ResponseStatusException edicao =
+        assertThrows(
+            ResponseStatusException.class,
+            () -> service.atualizarMinhaResposta(22L, 41L, new RespostaRequest(List.of()), TOKEN));
+    ResponseStatusException exclusao =
+        assertThrows(ResponseStatusException.class, () -> service.excluirMinhaResposta(22L, 41L, TOKEN));
+    assertEquals(HttpStatus.CONFLICT, edicao.getStatusCode());
+    assertEquals(HttpStatus.CONFLICT, exclusao.getStatusCode());
+    verify(respostaRepository, never()).save(any());
+    verify(respostaRepository, never()).delete(any());
+  }
+
+  @Test
+  void prazoVencidoNaoAceitaRespostaMasODiaDoPrazoAceita() {
+    permitirAcessoEstudante();
+    formulario.setPrazo(LocalDate.of(2026, 12, 12));
+    assertEquals(HttpStatus.CONFLICT, erroAoResponder().getStatusCode());
+
+    formulario.setPrazo(LocalDate.of(2026, 12, 13));
+    assertTrue(formulario.aceitaRespostas(LocalDate.now(clock)));
+  }
+
+  private ResponseStatusException erroAoResponder() {
+    return assertThrows(
+        ResponseStatusException.class,
+        () -> service.criar(22L, new RespostaRequest(List.of()), TOKEN));
   }
 
   private void permitirAcessoEstudante() {
