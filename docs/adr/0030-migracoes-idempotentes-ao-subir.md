@@ -2,7 +2,7 @@
 
 Até aqui, cada mudança de schema num banco existente era aplicada à mão, com a aplicação parada, antes de publicar a versão nova ([ADR 0007](0007-bootstrap-postgres-em-volume-novo.md)). Em produção, o Heroku publica a `main` sozinho: um merge sem a migração aplicada antes deixava a versão nova consultando tabelas e colunas que ainda não existiam.
 
-A partir desta decisão, as mudanças que só acrescentam (tabela nova, coluna nova) ficam em `src/main/resources/db/migracoes-idempotentes.sql`, e a aplicação roda esse script ao subir, antes de atender requisições (`repository/MigracoesIdempotentes`). Todo comando do script usa `IF NOT EXISTS`, então rodar de novo não muda nada; o script não apaga nem altera dados. Ele só roda em PostgreSQL: nos testes com H2 o bean não faz nada.
+A partir desta decisão, as mudanças que só acrescentam (tabela nova, coluna nova) ficam em `src/main/resources/db/migracoes-idempotentes.sql`, e a aplicação roda esse script ao subir, antes de atender requisições (`repository/MigracoesIdempotentes`). Todo comando do script usa `IF NOT EXISTS`, então rodar de novo não muda nada; o script não apaga nem altera dados. Ele só roda em PostgreSQL e num banco que já tem o schema do Seed (a tabela `usuario`): nos testes com H2 e num banco vazio, como o do CI, o bean não faz nada; banco novo continua sendo criado pelo `db/DDL.sql`.
 
 O usuário de conexão já é o proprietário dos objetos do schema (comentário do `application.properties`), então tem permissão para criar a tabela e as colunas.
 

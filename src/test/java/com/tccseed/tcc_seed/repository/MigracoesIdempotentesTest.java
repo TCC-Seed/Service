@@ -1,7 +1,10 @@
 package com.tccseed.tcc_seed.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -12,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
@@ -30,18 +34,36 @@ class MigracoesIdempotentesTest {
   @Mock private Connection conexao;
   @Mock private DatabaseMetaData metadados;
   @Mock private Statement comando;
+  @Mock private ResultSet tabelas;
 
   @Test
   void noPostgresqlAplicaOScriptEFechaAConexao() throws SQLException {
     when(dataSource.getConnection()).thenReturn(conexao);
     when(conexao.getMetaData()).thenReturn(metadados);
     when(metadados.getDatabaseProductName()).thenReturn("PostgreSQL");
+    when(metadados.getTables(isNull(), isNull(), eq("usuario"), any())).thenReturn(tabelas);
+    when(tabelas.next()).thenReturn(true);
     when(conexao.createStatement()).thenReturn(comando);
     lenient().when(comando.getUpdateCount()).thenReturn(-1);
 
     new MigracoesIdempotentes(dataSource).afterPropertiesSet();
 
     verify(comando, atLeastOnce()).execute(anyString());
+    verify(conexao).close();
+  }
+
+  @Test
+  void bancoSemOSchemaDoSeedNaoRecebeNada() throws SQLException {
+    when(dataSource.getConnection()).thenReturn(conexao);
+    when(conexao.getMetaData()).thenReturn(metadados);
+    when(metadados.getDatabaseProductName()).thenReturn("PostgreSQL");
+    when(metadados.getTables(isNull(), isNull(), eq("usuario"), any())).thenReturn(tabelas);
+    when(tabelas.next()).thenReturn(false);
+
+    new MigracoesIdempotentes(dataSource).afterPropertiesSet();
+
+    verify(conexao, never()).createStatement();
+    verify(tabelas).close();
     verify(conexao).close();
   }
 
