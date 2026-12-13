@@ -212,6 +212,8 @@ não podem acessar a chave ou alterar a IES.
 
 ### Atualização de um banco existente
 
+Mudanças que só acrescentam tabelas ou colunas ficam em `src/main/resources/db/migracoes-idempotentes.sql`
+e são aplicadas pela própria aplicação ao subir, em PostgreSQL ([ADR 0030](docs/adr/0030-migracoes-idempotentes-ao-subir.md)).
 Para bancos legados, execute apenas as migrações pendentes, em ordem, com a aplicação parada.
 O formulário base agora exige colunas `SMALLINT` de 1 a 5 e não tem migração de conversão:
 recrie o banco para aplicar o novo DDL e o script de população. O reset remove todos os dados.
