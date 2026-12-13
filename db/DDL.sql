@@ -219,6 +219,17 @@ CREATE TABLE CATEGORIA_PUBLICACAO
         REFERENCES PUBLICACAO (id) ON DELETE CASCADE
 );
 
+CREATE TABLE IMAGEM_PUBLICACAO
+(
+    id_publicacao INTEGER     NOT NULL,
+    tipo          VARCHAR(20) NOT NULL,
+    conteudo      BYTEA       NOT NULL,
+    atualizada_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT pk_imagem_publicacao PRIMARY KEY (id_publicacao),
+    CONSTRAINT fk_imagem_publicacao_publicacao FOREIGN KEY (id_publicacao)
+        REFERENCES PUBLICACAO (id) ON DELETE CASCADE
+);
+
 CREATE TABLE public.auditoria
 (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
