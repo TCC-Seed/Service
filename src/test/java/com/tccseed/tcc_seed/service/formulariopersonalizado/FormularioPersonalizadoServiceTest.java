@@ -23,6 +23,7 @@ import com.tccseed.tcc_seed.domain.entity.FormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import com.tccseed.tcc_seed.domain.entity.Ies;
 import com.tccseed.tcc_seed.domain.entity.PerguntaFormularioPersonalizado;
+import com.tccseed.tcc_seed.domain.enums.TipoPergunta;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FormularioPerguntaRepository;
 import com.tccseed.tcc_seed.repository.FormularioPersonalizadoRepository;
@@ -97,7 +98,7 @@ class FormularioPersonalizadoServiceTest {
     formulario.setIes(funcionario.getIes());
     when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
     when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(perguntaNova));
-    when(vinculoRepository.findPerguntasByFormularioId(22L)).thenReturn(List.of(perguntaAtual));
+    when(vinculoRepository.findVinculosByFormularioId(22L)).thenReturn(List.of(vinculo(perguntaAtual, TipoPergunta.TEXTO, 0)));
     when(respostaRepository.existsByFormularioId(22L)).thenReturn(true);
     FormularioRequest request = new FormularioRequest("Novo título", List.of(new PerguntaFormularioRequest("Pergunta nova")));
 
@@ -165,7 +166,7 @@ class FormularioPersonalizadoServiceTest {
     PerguntaFormularioPersonalizado pergunta = pergunta(1L, "Atual");
     when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
     when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(pergunta));
-    when(vinculoRepository.findPerguntasByFormularioId(22L)).thenReturn(List.of(pergunta));
+    when(vinculoRepository.findVinculosByFormularioId(22L)).thenReturn(List.of(vinculo(pergunta, TipoPergunta.TEXTO, null)));
 
     var result = service.atualizar(
         22L, new FormularioRequest("  Novo título  ", List.of(new PerguntaFormularioRequest("Atual"))), TOKEN);
@@ -184,7 +185,7 @@ class FormularioPersonalizadoServiceTest {
     PerguntaFormularioPersonalizado nova = pergunta(2L, "Nova");
     when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
     when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(nova));
-    when(vinculoRepository.findPerguntasByFormularioId(22L)).thenReturn(List.of(atual));
+    when(vinculoRepository.findVinculosByFormularioId(22L)).thenReturn(List.of(vinculo(atual, TipoPergunta.TEXTO, 0)));
     when(respostaRepository.existsByFormularioId(22L)).thenReturn(false);
 
     var result = service.atualizar(
@@ -198,6 +199,105 @@ class FormularioPersonalizadoServiceTest {
     ordem.verify(perguntaService).resolvePerguntas(any());
     ordem.verify(vinculoRepository).deleteByFormularioId(22L);
     ordem.verify(vinculoRepository).save(any(FormularioPergunta.class));
+  }
+
+  @Test
+  void criarGuardaOTipoEAOrdemDasPerguntas() {
+    permitirFuncionario();
+    PerguntaFormularioPersonalizado texto = pergunta(50L, "O que mudaria?");
+    PerguntaFormularioPersonalizado escala = pergunta(8L, "Como foi a semana?");
+    when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(texto, escala));
+    when(formularioRepository.save(any(FormularioPersonalizado.class)))
+        .thenAnswer(invocation -> {
+          FormularioPersonalizado salvo = invocation.getArgument(0);
+          salvo.setId(22L);
+          return salvo;
+        });
+
+    FormularioResponse response =
+        service.criar(
+            new FormularioRequest(
+                "Pesquisa",
+                List.of(
+                    new PerguntaFormularioRequest("O que mudaria?", null),
+                    new PerguntaFormularioRequest("Como foi a semana?", TipoPergunta.ESCALA))),
+            TOKEN);
+
+    assertEquals(List.of(50L, 8L), response.perguntas().stream().map(p -> p.id()).toList());
+    assertEquals(
+        List.of(TipoPergunta.TEXTO, TipoPergunta.ESCALA),
+        response.perguntas().stream().map(p -> p.tipo()).toList());
+    var vinculos = org.mockito.ArgumentCaptor.forClass(FormularioPergunta.class);
+    verify(vinculoRepository, times(2)).save(vinculos.capture());
+    assertEquals(
+        List.of(0, 1), vinculos.getAllValues().stream().map(FormularioPergunta::getPosicao).toList());
+    assertEquals(TipoPergunta.ESCALA, vinculos.getAllValues().get(1).getTipo());
+  }
+
+  @Test
+  void buscarDevolveAsPerguntasNaOrdemGuardadaEAsAntigasPeloId() {
+    permitirFuncionario();
+    FormularioPersonalizado formulario = new FormularioPersonalizado();
+    formulario.setId(22L);
+    formulario.setTitulo("Pesquisa");
+    formulario.setVinculos(
+        new java.util.ArrayList<>(
+            List.of(
+                vinculo(pergunta(1L, "Primeira criada"), TipoPergunta.TEXTO, 1),
+                vinculo(pergunta(9L, "Sem posição"), TipoPergunta.TEXTO, null),
+                vinculo(pergunta(5L, "Segunda criada"), TipoPergunta.ESCALA, 0))));
+    when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
+
+    FormularioResponse response = service.buscarFuncionario(22L, TOKEN);
+
+    assertEquals(List.of(5L, 1L, 9L), response.perguntas().stream().map(p -> p.id()).toList());
+    assertEquals(TipoPergunta.ESCALA, response.perguntas().getFirst().tipo());
+  }
+
+  @Test
+  void trocarSoOTipoDeUmaPerguntaRespondidaRetorna409() {
+    permitirFuncionario();
+    FormularioPersonalizado formulario = new FormularioPersonalizado();
+    formulario.setId(22L);
+    PerguntaFormularioPersonalizado pergunta = pergunta(1L, "Como foi?");
+    when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
+    when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(pergunta));
+    when(vinculoRepository.findVinculosByFormularioId(22L))
+        .thenReturn(List.of(vinculo(pergunta, TipoPergunta.TEXTO, 0)));
+    when(respostaRepository.existsByFormularioId(22L)).thenReturn(true);
+    FormularioRequest request =
+        new FormularioRequest(
+            "Pesquisa", List.of(new PerguntaFormularioRequest("Como foi?", TipoPergunta.ESCALA)));
+
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.atualizar(22L, request, TOKEN));
+
+    assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+  }
+
+  @Test
+  void reordenarSemRespostasRegravaAsPosicoes() {
+    permitirFuncionario();
+    FormularioPersonalizado formulario = new FormularioPersonalizado();
+    formulario.setId(22L);
+    PerguntaFormularioPersonalizado a = pergunta(1L, "A");
+    PerguntaFormularioPersonalizado b = pergunta(2L, "B");
+    when(formularioRepository.findDetailedByIdAndIesId(22L, 9L)).thenReturn(Optional.of(formulario));
+    when(perguntaService.resolvePerguntas(any())).thenReturn(List.of(b, a));
+    when(vinculoRepository.findVinculosByFormularioId(22L))
+        .thenReturn(List.of(vinculo(a, TipoPergunta.TEXTO, 0), vinculo(b, TipoPergunta.TEXTO, 1)));
+    when(respostaRepository.existsByFormularioId(22L)).thenReturn(false);
+
+    FormularioResponse response =
+        service.atualizar(
+            22L,
+            new FormularioRequest(
+                "Pesquisa",
+                List.of(new PerguntaFormularioRequest("B"), new PerguntaFormularioRequest("A"))),
+            TOKEN);
+
+    assertEquals(List.of(2L, 1L), response.perguntas().stream().map(p -> p.id()).toList());
+    verify(vinculoRepository).deleteByFormularioId(22L);
   }
 
   @Test
@@ -332,6 +432,15 @@ class FormularioPersonalizadoServiceTest {
     resposta.setId(respostaId);
     resposta.setFormulario(formulario);
     return resposta;
+  }
+
+  private FormularioPergunta vinculo(
+      PerguntaFormularioPersonalizado pergunta, TipoPergunta tipo, Integer posicao) {
+    FormularioPergunta vinculo = new FormularioPergunta();
+    vinculo.setPergunta(pergunta);
+    vinculo.setTipo(tipo);
+    vinculo.setPosicao(posicao);
+    return vinculo;
   }
 
   private PerguntaFormularioPersonalizado pergunta(Long id, String enunciado) {

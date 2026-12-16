@@ -1,3 +1,9 @@
 package com.tccseed.tcc_seed.controller.formulariopersonalizado.dto;
 
-public record PerguntaFormularioResponse(Long id, String enunciado) {}
+import com.tccseed.tcc_seed.domain.enums.TipoPergunta;
+
+public record PerguntaFormularioResponse(Long id, String enunciado, TipoPergunta tipo) {
+  public PerguntaFormularioResponse(Long id, String enunciado) {
+    this(id, enunciado, TipoPergunta.TEXTO);
+  }
+}
