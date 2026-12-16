@@ -20,6 +20,8 @@ import com.tccseed.tcc_seed.domain.entity.FormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.Ies;
 import com.tccseed.tcc_seed.domain.entity.PerguntaFormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.RespostaFormularioPersonalizado;
+import com.tccseed.tcc_seed.domain.entity.ItemRespostaFormularioPersonalizado;
+import com.tccseed.tcc_seed.domain.enums.TipoPergunta;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FormularioPerguntaRepository;
 import com.tccseed.tcc_seed.repository.FormularioPersonalizadoRepository;
@@ -87,7 +89,7 @@ class RespostaFormularioPersonalizadoServiceTest {
   void criaRespostaComItensEIndicaSeEstaCompleta() {
     permitirAcessoEstudante();
     PerguntaFormularioPersonalizado pergunta = pergunta(3L, "Como foi?");
-    when(vinculoRepository.existsByFormularioIdAndPerguntaId(22L, 3L)).thenReturn(true);
+    when(vinculoRepository.findTipo(22L, 3L)).thenReturn(Optional.of(TipoPergunta.TEXTO));
     when(perguntaRepository.getReferenceById(3L)).thenReturn(pergunta);
     when(respostaRepository.save(any(RespostaFormularioPersonalizado.class)))
         .thenAnswer(
@@ -161,7 +163,7 @@ class RespostaFormularioPersonalizadoServiceTest {
     permitirAcessoEstudante();
     RespostaRequest request = new RespostaRequest(
         List.of(new ItemRespostaRequest(3L, "A"), new ItemRespostaRequest(3L, "B")));
-    when(vinculoRepository.existsByFormularioIdAndPerguntaId(22L, 3L)).thenReturn(true);
+    when(vinculoRepository.findTipo(22L, 3L)).thenReturn(Optional.of(TipoPergunta.TEXTO));
 
     ResponseStatusException exception = assertThrows(
         ResponseStatusException.class, () -> service.criar(22L, request, TOKEN));
@@ -172,13 +174,74 @@ class RespostaFormularioPersonalizadoServiceTest {
   @Test
   void perguntaQueNaoPertenceAoFormularioRetorna400() {
     permitirAcessoEstudante();
-    when(vinculoRepository.existsByFormularioIdAndPerguntaId(22L, 3L)).thenReturn(false);
+    when(vinculoRepository.findTipo(22L, 3L)).thenReturn(Optional.empty());
 
     ResponseStatusException exception = assertThrows(
         ResponseStatusException.class,
         () -> service.criar(22L, new RespostaRequest(List.of(new ItemRespostaRequest(3L, "A"))), TOKEN));
 
     assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+  }
+
+  @Test
+  void escalaAceitaSoDeUmACincoEGuardaANotaSemEspacos() {
+    permitirAcessoEstudante();
+    PerguntaFormularioPersonalizado pergunta = pergunta(3L, "Como foi a semana?");
+    when(vinculoRepository.findTipo(22L, 3L)).thenReturn(Optional.of(TipoPergunta.ESCALA));
+    when(perguntaRepository.getReferenceById(3L)).thenReturn(pergunta);
+    when(respostaRepository.save(any(RespostaFormularioPersonalizado.class)))
+        .thenAnswer(
+            (Answer<RespostaFormularioPersonalizado>)
+                invocation -> {
+                  RespostaFormularioPersonalizado resposta = invocation.getArgument(0);
+                  resposta.setId(31L);
+                  return resposta;
+                });
+    when(itemRepository.findWithPerguntasByRespostaIds(List.of(31L))).thenReturn(List.of());
+    when(vinculoRepository.countByFormularioId(22L)).thenReturn(1L);
+
+    service.criar(22L, new RespostaRequest(List.of(new ItemRespostaRequest(3L, " 4 "))), TOKEN);
+
+    var item = org.mockito.ArgumentCaptor.forClass(ItemRespostaFormularioPersonalizado.class);
+    verify(itemRepository).save(item.capture());
+    assertEquals("4", item.getValue().getResposta());
+  }
+
+  @Test
+  void escalaForaDeUmACincoRetorna400() {
+    permitirAcessoEstudante();
+    when(vinculoRepository.findTipo(22L, 3L)).thenReturn(Optional.of(TipoPergunta.ESCALA));
+
+    for (String invalida : List.of("0", "6", "3.5", "Bom", "12")) {
+      ResponseStatusException exception =
+          assertThrows(
+              ResponseStatusException.class,
+              () ->
+                  service.criar(
+                      22L,
+                      new RespostaRequest(List.of(new ItemRespostaRequest(3L, invalida))),
+                      TOKEN));
+      assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode(), invalida);
+    }
+    verify(respostaRepository, never()).save(any());
+  }
+
+  @Test
+  void escalaEmBrancoContaComoSemResposta() {
+    permitirAcessoEstudante();
+    PerguntaFormularioPersonalizado pergunta = pergunta(3L, "Como foi a semana?");
+    when(vinculoRepository.findTipo(22L, 3L)).thenReturn(Optional.of(TipoPergunta.ESCALA));
+    when(perguntaRepository.getReferenceById(3L)).thenReturn(pergunta);
+    when(respostaRepository.save(any(RespostaFormularioPersonalizado.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    when(itemRepository.findWithPerguntasByRespostaIds(any())).thenReturn(List.of());
+    lenient().when(vinculoRepository.countByFormularioId(22L)).thenReturn(1L);
+
+    service.criar(22L, new RespostaRequest(List.of(new ItemRespostaRequest(3L, "  "))), TOKEN);
+
+    var item = org.mockito.ArgumentCaptor.forClass(ItemRespostaFormularioPersonalizado.class);
+    verify(itemRepository).save(item.capture());
+    assertEquals("  ", item.getValue().getResposta());
   }
 
   @Test
@@ -198,7 +261,7 @@ class RespostaFormularioPersonalizadoServiceTest {
     RespostaFormularioPersonalizado resposta = resposta(41L);
     PerguntaFormularioPersonalizado pergunta = pergunta(3L, "Como foi?");
     when(respostaRepository.findOwned(41L, 22L, 7L)).thenReturn(Optional.of(resposta));
-    when(vinculoRepository.existsByFormularioIdAndPerguntaId(22L, 3L)).thenReturn(true);
+    when(vinculoRepository.findTipo(22L, 3L)).thenReturn(Optional.of(TipoPergunta.TEXTO));
     when(perguntaRepository.getReferenceById(3L)).thenReturn(pergunta);
     when(itemRepository.findWithPerguntasByRespostaIds(List.of(41L))).thenReturn(List.of());
     when(vinculoRepository.countByFormularioId(22L)).thenReturn(1L);

@@ -43,7 +43,7 @@ public class FormularioPersonalizadoFuncionarioController {
   @Operation(
       summary = "Criar formulário personalizado para a IES do funcionário",
       description =
-          "Usa a autenticação do cookie de login, como os endpoints de eventos. Cada pergunta é identificada pelo enunciado e reutilizada ou criada automaticamente.")
+          "Usa a autenticação do cookie de login, como os endpoints de eventos. Cada pergunta é identificada pelo enunciado e reutilizada ou criada automaticamente. O tipo é TEXTO (padrão) ou ESCALA (resposta de 1 a 5), e as perguntas voltam na ordem enviada.")
   @io.swagger.v3.oas.annotations.parameters.RequestBody(
       required = true,
       content =
@@ -52,7 +52,7 @@ public class FormularioPersonalizadoFuncionarioController {
               examples =
                   @ExampleObject(
                       value =
-                          "{\"titulo\":\"Pesquisa de satisfação\",\"perguntas\":[{\"enunciado\":\"Como avalia o curso?\"}]}")))
+                          "{\"titulo\":\"Pesquisa de satisfação\",\"perguntas\":[{\"enunciado\":\"Como avalia o curso?\",\"tipo\":\"ESCALA\"},{\"enunciado\":\"O que mudaria?\"}]}")))
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Formulário criado"),
     @ApiResponse(responseCode = "400", description = "Dados inválidos", content = @Content),

@@ -28,7 +28,7 @@ public interface FormularioPersonalizadoRepository
       @Param("id") Long id, @Param("iesId") Long iesId);
 
   @Query(
-      "select distinct f from FormularioPersonalizado f left join fetch f.vinculos fp left join fetch fp.pergunta where f.id = :id and f.ies.id = :iesId order by fp.pergunta.id")
+      "select distinct f from FormularioPersonalizado f left join fetch f.vinculos fp left join fetch fp.pergunta where f.id = :id and f.ies.id = :iesId order by fp.posicao asc nulls last, fp.pergunta.id")
   Optional<FormularioPersonalizado> findDetailedByIdAndIesId(
       @Param("id") Long id, @Param("iesId") Long iesId);
 

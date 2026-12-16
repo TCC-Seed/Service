@@ -168,6 +168,8 @@ CREATE TABLE FORMULARIO_PERGUNTA
 (
     id_formulario_personalizado INTEGER NOT NULL,
     id_pergunta                 INTEGER NOT NULL,
+    tipo                        VARCHAR(10) NOT NULL DEFAULT 'TEXTO',
+    posicao                     INTEGER,
     CONSTRAINT pk_formulario_pergunta PRIMARY KEY (id_formulario_personalizado, id_pergunta),
     CONSTRAINT fk_formulario_pergunta_formulario FOREIGN KEY (id_formulario_personalizado)
         REFERENCES FORMULARIO_PERSONALIZADO (id) ON DELETE CASCADE,

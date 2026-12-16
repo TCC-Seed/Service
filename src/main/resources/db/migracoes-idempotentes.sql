@@ -12,3 +12,7 @@ CREATE TABLE IF NOT EXISTS imagem_publicacao
 ALTER TABLE formulario_personalizado ADD COLUMN IF NOT EXISTS prazo DATE;
 
 ALTER TABLE formulario_personalizado ADD COLUMN IF NOT EXISTS encerrado_em TIMESTAMP;
+
+ALTER TABLE formulario_pergunta ADD COLUMN IF NOT EXISTS tipo VARCHAR(10) NOT NULL DEFAULT 'TEXTO';
+
+ALTER TABLE formulario_pergunta ADD COLUMN IF NOT EXISTS posicao INTEGER;

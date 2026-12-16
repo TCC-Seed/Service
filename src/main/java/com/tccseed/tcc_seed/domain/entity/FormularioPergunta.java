@@ -1,8 +1,12 @@
 package com.tccseed.tcc_seed.domain.entity;
 
 import com.tccseed.tcc_seed.domain.entity.id.FormularioPerguntaId;
+import com.tccseed.tcc_seed.domain.enums.TipoPergunta;
+import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Index;
@@ -41,4 +45,11 @@ public class FormularioPergunta {
       nullable = false,
       foreignKey = @ForeignKey(name = "fk_formulario_pergunta_pergunta"))
   private PerguntaFormularioPersonalizado pergunta;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 10)
+  private TipoPergunta tipo = TipoPergunta.TEXTO;
+
+  @Column(name = "posicao")
+  private Integer posicao;
 }

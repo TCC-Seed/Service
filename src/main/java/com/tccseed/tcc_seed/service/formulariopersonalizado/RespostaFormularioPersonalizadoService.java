@@ -10,6 +10,7 @@ import com.tccseed.tcc_seed.domain.entity.FormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.ItemRespostaFormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.RespostaFormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.id.ItemRespostaFormularioPersonalizadoId;
+import com.tccseed.tcc_seed.domain.enums.TipoPergunta;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FormularioPerguntaRepository;
 import com.tccseed.tcc_seed.repository.FormularioPersonalizadoRepository;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -39,6 +41,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 @Transactional
 public class RespostaFormularioPersonalizadoService {
+  private static final Pattern NOTA_DA_ESCALA = Pattern.compile("[1-5]");
+
   private final EstudanteRepository estudanteRepository;
   private final FuncionarioRepository funcionarioRepository;
   private final FormularioPersonalizadoRepository formularioRepository;
@@ -121,6 +125,18 @@ public class RespostaFormularioPersonalizadoService {
         .RespostasFuncionarioResponse(formulario, respostas.map(r -> porId.get(r.getId())));
   }
 
+  private static String respostaValida(TipoPergunta tipo, String resposta) {
+    if (tipo != TipoPergunta.ESCALA || resposta == null || resposta.isBlank()) {
+      return resposta;
+    }
+    String nota = resposta.strip();
+    if (!NOTA_DA_ESCALA.matcher(nota).matches()) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "A resposta de uma pergunta de escala deve ser de 1 a 5.");
+    }
+    return nota;
+  }
+
   private List<ItemRespostaFormularioPersonalizado> validarItens(
       Long formularioId, List<ItemRespostaRequest> requests) {
     Set<Long> vistos = new HashSet<>();
@@ -135,16 +151,19 @@ public class RespostaFormularioPersonalizadoService {
         throw new ResponseStatusException(
             HttpStatus.BAD_REQUEST, "A mesma pergunta não pode aparecer duas vezes na resposta.");
       }
-      if (!vinculoRepository.existsByFormularioIdAndPerguntaId(formularioId, perguntaId)) {
-        throw new ResponseStatusException(
-            HttpStatus.BAD_REQUEST, "A pergunta não pertence a este formulário.");
-      }
+      TipoPergunta tipo =
+          vinculoRepository
+              .findTipo(formularioId, perguntaId)
+              .orElseThrow(
+                  () ->
+                      new ResponseStatusException(
+                          HttpStatus.BAD_REQUEST, "A pergunta não pertence a este formulário."));
       ItemRespostaFormularioPersonalizado item = new ItemRespostaFormularioPersonalizado();
       ItemRespostaFormularioPersonalizadoId id = new ItemRespostaFormularioPersonalizadoId();
       id.setIdPergunta(perguntaId);
       item.setId(id);
       item.setPergunta(perguntaRepository.getReferenceById(perguntaId));
-      item.setResposta(request.resposta());
+      item.setResposta(respostaValida(tipo, request.resposta()));
       itens.add(item);
     }
     return itens;

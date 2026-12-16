@@ -3,6 +3,7 @@ package com.tccseed.tcc_seed.service.formulariopersonalizado;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioRequest;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResponse;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.FormularioResumoResponse;
+import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.PerguntaFormularioRequest;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.PerguntaFormularioResponse;
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.RespostaStatusProjection;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
@@ -11,6 +12,7 @@ import com.tccseed.tcc_seed.domain.entity.FormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import com.tccseed.tcc_seed.domain.entity.PerguntaFormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.id.FormularioPerguntaId;
+import com.tccseed.tcc_seed.domain.enums.TipoPergunta;
 import com.tccseed.tcc_seed.repository.EstudanteRepository;
 import com.tccseed.tcc_seed.repository.FormularioPerguntaRepository;
 import com.tccseed.tcc_seed.repository.FormularioPersonalizadoRepository;
@@ -22,11 +24,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -40,6 +41,11 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 @Transactional
 public class FormularioPersonalizadoService {
+  private static final Comparator<FormularioPergunta> EM_ORDEM =
+      Comparator.comparing(
+              FormularioPergunta::getPosicao, Comparator.nullsLast(Comparator.naturalOrder()))
+          .thenComparing(v -> v.getPergunta().getId());
+
   private final FormularioPersonalizadoRepository formularioRepository;
   private final FormularioPerguntaRepository vinculoRepository;
   private final PerguntaFormularioPersonalizadoService perguntaService;
@@ -60,8 +66,7 @@ public class FormularioPersonalizadoService {
     formulario.setIes(funcionario.getIes());
     formulario.setCriadoEm(LocalDateTime.now());
     formulario = formularioRepository.save(formulario);
-    salvarVinculos(formulario, perguntas);
-    return resposta(formulario, perguntas);
+    return resposta(formulario, salvarVinculos(formulario, perguntas, tipos(request)));
   }
 
   @Transactional(readOnly = true)
@@ -77,9 +82,7 @@ public class FormularioPersonalizadoService {
   public FormularioResponse buscarFuncionario(Long id, String token) {
     FormularioPersonalizado formulario =
         formularioDetalhado(id, funcionario(token).getIes().getId());
-    return resposta(
-        formulario,
-        formulario.getVinculos().stream().map(FormularioPergunta::getPergunta).toList());
+    return resposta(formulario, formulario.getVinculos());
   }
 
   public FormularioResponse atualizar(Long id, FormularioRequest request, String token) {
@@ -89,11 +92,15 @@ public class FormularioPersonalizadoService {
     FormularioPersonalizado formulario = formularioDetalhado(id, iesId);
     List<PerguntaFormularioPersonalizado> novas =
         perguntaService.resolvePerguntas(request.perguntas());
-    Set<Long> atuaisIds = new HashSet<>();
-    vinculoRepository.findPerguntasByFormularioId(id).forEach(p -> atuaisIds.add(p.getId()));
-    Set<Long> novosIds = new HashSet<>();
-    novas.forEach(p -> novosIds.add(p.getId()));
-    boolean mudouPerguntas = !atuaisIds.equals(novosIds);
+    List<TipoPergunta> tipos = tipos(request);
+    List<FormularioPergunta> atuais = vinculoRepository.findVinculosByFormularioId(id);
+    List<String> atuaisEmOrdem =
+        atuais.stream().map(v -> chave(v.getPergunta().getId(), v.getTipo())).toList();
+    List<String> novasEmOrdem = new ArrayList<>();
+    for (int i = 0; i < novas.size(); i++) {
+      novasEmOrdem.add(chave(novas.get(i).getId(), tipos.get(i)));
+    }
+    boolean mudouPerguntas = !atuaisEmOrdem.equals(novasEmOrdem);
     if (mudouPerguntas && respostaRepository.existsByFormularioId(id)) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT,
@@ -101,12 +108,11 @@ public class FormularioPersonalizadoService {
     }
     formulario.setTitulo(request.titulo().trim());
     formulario.setPrazo(prazoValido(request.prazo(), formulario.getPrazo()));
-    if (mudouPerguntas) {
-      vinculoRepository.deleteByFormularioId(id);
-      salvarVinculos(formulario, novas);
+    if (!mudouPerguntas) {
+      return resposta(formulario, atuais);
     }
-    return resposta(
-        formulario, mudouPerguntas ? novas : vinculoRepository.findPerguntasByFormularioId(id));
+    vinculoRepository.deleteByFormularioId(id);
+    return resposta(formulario, salvarVinculos(formulario, novas, tipos));
   }
 
   public FormularioResponse encerrar(Long id, String token) {
@@ -116,9 +122,7 @@ public class FormularioPersonalizadoService {
     if (formulario.getEncerradoEm() == null) {
       formulario.setEncerradoEm(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
     }
-    return resposta(
-        formulario,
-        formulario.getVinculos().stream().map(FormularioPergunta::getPergunta).toList());
+    return resposta(formulario, formulario.getVinculos());
   }
 
   public void excluir(Long id, String token) {
@@ -136,9 +140,7 @@ public class FormularioPersonalizadoService {
   public FormularioResponse buscarEstudante(Long id, String token) {
     Estudante estudante = estudante(token);
     FormularioPersonalizado formulario = formularioDetalhado(id, estudante.getIes().getId());
-    return resposta(
-        formulario,
-        formulario.getVinculos().stream().map(FormularioPergunta::getPergunta).toList());
+    return resposta(formulario, formulario.getVinculos());
   }
 
   @Transactional(readOnly = true)
@@ -181,9 +183,13 @@ public class FormularioPersonalizadoService {
         .toList();
   }
 
-  private void salvarVinculos(
-      FormularioPersonalizado formulario, List<PerguntaFormularioPersonalizado> perguntas) {
-    for (PerguntaFormularioPersonalizado pergunta : perguntas) {
+  private List<FormularioPergunta> salvarVinculos(
+      FormularioPersonalizado formulario,
+      List<PerguntaFormularioPersonalizado> perguntas,
+      List<TipoPergunta> tipos) {
+    List<FormularioPergunta> vinculos = new ArrayList<>();
+    for (int posicao = 0; posicao < perguntas.size(); posicao++) {
+      PerguntaFormularioPersonalizado pergunta = perguntas.get(posicao);
       FormularioPergunta vinculo = new FormularioPergunta();
       FormularioPerguntaId id = new FormularioPerguntaId();
       id.setIdFormularioPersonalizado(formulario.getId());
@@ -191,8 +197,20 @@ public class FormularioPersonalizadoService {
       vinculo.setId(id);
       vinculo.setFormulario(formulario);
       vinculo.setPergunta(pergunta);
+      vinculo.setTipo(tipos.get(posicao));
+      vinculo.setPosicao(posicao);
       vinculoRepository.save(vinculo);
+      vinculos.add(vinculo);
     }
+    return vinculos;
+  }
+
+  private static List<TipoPergunta> tipos(FormularioRequest request) {
+    return request.perguntas().stream().map(PerguntaFormularioRequest::tipo).toList();
+  }
+
+  private static String chave(Long idPergunta, TipoPergunta tipo) {
+    return idPergunta + ":" + tipo;
   }
 
   private FormularioPersonalizado formularioDetalhado(Long id, Long iesId) {
@@ -202,12 +220,16 @@ public class FormularioPersonalizadoService {
   }
 
   private FormularioResponse resposta(
-      FormularioPersonalizado formulario, List<PerguntaFormularioPersonalizado> perguntas) {
+      FormularioPersonalizado formulario, List<FormularioPergunta> vinculos) {
     return new FormularioResponse(
         formulario.getId(),
         formulario.getTitulo(),
-        perguntas.stream()
-            .map(p -> new PerguntaFormularioResponse(p.getId(), p.getEnunciado()))
+        vinculos.stream()
+            .sorted(EM_ORDEM)
+            .map(
+                v ->
+                    new PerguntaFormularioResponse(
+                        v.getPergunta().getId(), v.getPergunta().getEnunciado(), v.getTipo()))
             .toList(),
         formulario.getPrazo(),
         formulario.getEncerradoEm(),
