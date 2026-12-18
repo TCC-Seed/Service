@@ -42,6 +42,9 @@ public class Estudante extends Usuario {
   @Column(name = "pais_origem", nullable = false, length = 50)
   private String paisOrigem;
 
+  @Column(name = "lembrete_diario", nullable = false)
+  private boolean lembreteDiario = true;
+
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(
       name = "id_ies",

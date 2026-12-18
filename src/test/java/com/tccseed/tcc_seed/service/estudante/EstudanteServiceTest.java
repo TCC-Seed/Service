@@ -114,6 +114,16 @@ class EstudanteServiceTest {
     }
 
     @Test
+    void lembreteDiarioComecaLigadoEDesligaSoQuandoPedido() {
+        bloquear();
+        assertTrue(service.atualizar(token.toString(), patch()).lembreteDiario());
+        var desligar = new EstudanteAtualizacaoRequest(null, null, null, null, null, null, null, false);
+        assertFalse(service.atualizar(token.toString(), desligar).lembreteDiario());
+        assertFalse(estudante.isLembreteDiario());
+        assertFalse(service.atualizar(token.toString(), patch()).lembreteDiario());
+    }
+
+    @Test
     void unicidadeRetornaConflitoSemOcultarCausa() {
         bloquear();
         doThrow(new DataIntegrityViolationException("unique")).when(estudantes).flush();

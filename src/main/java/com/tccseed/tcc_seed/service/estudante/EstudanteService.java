@@ -69,6 +69,9 @@ public class EstudanteService {
     if (request.paisOrigem() != null) {
       estudante.setPaisOrigem(request.paisOrigem().trim());
     }
+    if (request.lembreteDiario() != null) {
+      estudante.setLembreteDiario(request.lembreteDiario());
+    }
     try {
       estudantes.flush();
     } catch (DataIntegrityViolationException exception) {
@@ -174,6 +177,7 @@ public class EstudanteService {
         estudante.getNascimento(),
         estudante.getGenero(),
         estudante.getPaisOrigem(),
-        estudante.getIes().getId());
+        estudante.getIes().getId(),
+        estudante.isLembreteDiario());
   }
 }

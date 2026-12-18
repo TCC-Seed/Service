@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,6 +26,10 @@ public interface RespostaFormularioPersonalizadoRepository
   void deleteById(Long id);
 
   boolean existsByFormularioId(Long formularioId);
+
+  @Modifying
+  @Query("delete from RespostaFormularioPersonalizado r where r.formulario.id = :formularioId")
+  int deleteAllByFormularioId(@Param("formularioId") Long formularioId);
 
   @Query(
       value =

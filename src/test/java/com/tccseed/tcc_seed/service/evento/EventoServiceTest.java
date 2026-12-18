@@ -21,6 +21,7 @@ import com.tccseed.tcc_seed.repository.EventoRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.IesRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import com.tccseed.tcc_seed.service.notificacao.EventoCriado;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -30,9 +31,11 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.InOrder;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -45,6 +48,7 @@ class EventoServiceTest {
   @Mock private EstudanteRepository estudanteRepository;
   @Mock private IesRepository iesRepository;
   @Mock private AuditoriaService auditoriaService;
+  @Mock private ApplicationEventPublisher publicador;
   private EventoService service;
 
   @BeforeEach
@@ -55,7 +59,8 @@ class EventoServiceTest {
             funcionarioRepository,
             estudanteRepository,
             iesRepository,
-            auditoriaService);
+            auditoriaService,
+            publicador);
   }
 
   @Test
@@ -117,9 +122,15 @@ class EventoServiceTest {
 
     assertEquals(List.of("Feira"), response.categorias());
     assertEquals(List.of(7L), response.iesIds());
-    InOrder ordem = inOrder(auditoriaService, eventoRepository);
+    InOrder ordem = inOrder(auditoriaService, eventoRepository, publicador);
     ordem.verify(auditoriaService).identificarUsuario(funcionario);
     ordem.verify(eventoRepository).save(any(Evento.class));
+    ArgumentCaptor<EventoCriado> aviso = ArgumentCaptor.forClass(EventoCriado.class);
+    ordem.verify(publicador).publishEvent(aviso.capture());
+    assertEquals(List.of(7L), aviso.getValue().iesIds());
+    assertEquals(funcionario.getId(), aviso.getValue().autorId());
+    assertEquals("Feira", aviso.getValue().titulo());
+    assertEquals("https://exemplo", aviso.getValue().link());
   }
 
   @Test

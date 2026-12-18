@@ -97,6 +97,7 @@ CREATE TABLE ESTUDANTE
     genero      GENERO,
     pais_origem VARCHAR(50)  NOT NULL,
     id_ies      SMALLINT     NOT NULL,
+    lembrete_diario BOOLEAN  NOT NULL DEFAULT TRUE,
     CONSTRAINT pk_estudante PRIMARY KEY (id),
     CONSTRAINT uk_estudante_matricula UNIQUE (matricula),
     CONSTRAINT fk_estudante_usuario FOREIGN KEY (id)

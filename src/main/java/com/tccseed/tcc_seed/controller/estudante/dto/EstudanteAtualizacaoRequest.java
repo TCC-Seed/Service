@@ -18,7 +18,20 @@ public record EstudanteAtualizacaoRequest(
     @Size(max = 30) @Pattern(regexp = "(?s).*\\S.*") String matricula,
     LocalDate nascimento,
     Genero genero,
-    @Size(max = 50) @Pattern(regexp = "(?s).*\\S.*") String paisOrigem) {
+    @Size(max = 50) @Pattern(regexp = "(?s).*\\S.*") String paisOrigem,
+    @Schema(description = "Recebe o lembrete diário por e-mail, ao meio-dia, sem registro no dia.")
+        Boolean lembreteDiario) {
+  public EstudanteAtualizacaoRequest(
+      String email,
+      String username,
+      String nome,
+      String matricula,
+      LocalDate nascimento,
+      Genero genero,
+      String paisOrigem) {
+    this(email, username, nome, matricula, nascimento, genero, paisOrigem, null);
+  }
+
   @JsonAnySetter
   public void rejeitarCampoDesconhecido(String campo, Object valor) {
     throw new IllegalArgumentException("Campo não editável: " + campo);

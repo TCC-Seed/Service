@@ -11,6 +11,7 @@ import com.tccseed.tcc_seed.repository.EventoRepository;
 import com.tccseed.tcc_seed.repository.FuncionarioRepository;
 import com.tccseed.tcc_seed.repository.IesRepository;
 import com.tccseed.tcc_seed.service.auditoria.AuditoriaService;
+import com.tccseed.tcc_seed.service.notificacao.EventoCriado;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.LinkedHashSet;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,7 @@ public class EventoService {
   private final EstudanteRepository estudanteRepository;
   private final IesRepository iesRepository;
   private final AuditoriaService auditoriaService;
+  private final ApplicationEventPublisher publicador;
 
   public EventoResponse criar(EventoCriacaoRequest request, UUID token, String role) {
     exigirFuncionario(role);
@@ -45,10 +48,23 @@ public class EventoService {
                         HttpStatus.FORBIDDEN, "IES do funcionário não encontrada."));
 
     Evento evento = new Evento();
-    auditoriaService.identificarUsuario(autorFuncionario(token));
+    Funcionario autor = autorFuncionario(token);
+    auditoriaService.identificarUsuario(autor);
     preencher(evento, request);
     evento.setIes(Set.of(ies));
-    return EventoResponse.from(eventoRepository.save(evento));
+    Evento salvo = eventoRepository.save(evento);
+    publicador.publishEvent(
+        new EventoCriado(
+            autor.getId(),
+            List.of(ies.getId()),
+            ies.getNome(),
+            salvo.getTitulo(),
+            salvo.getDataInicio(),
+            salvo.getHoraInicio(),
+            salvo.getDataFim(),
+            salvo.getLink(),
+            salvo.getDescricao()));
+    return EventoResponse.from(salvo);
   }
 
   @Transactional(readOnly = true)

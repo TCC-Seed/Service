@@ -105,6 +105,18 @@ public class FormularioPersonalizadoFuncionarioController {
     return ResponseEntity.noContent().build();
   }
 
+  @DeleteMapping("/{id}/respostas")
+  @Operation(
+      summary = "Apagar todas as respostas do formulário",
+      description =
+          "Apaga de vez as respostas de todos os estudantes. Sem respostas, as perguntas voltam a"
+              + " poder ser alteradas. Não dá para desfazer.")
+  public ResponseEntity<Void> apagarRespostas(
+      @PathVariable Long id, Authentication authentication) {
+    respostaService.apagarRespostas(id, authentication.getName());
+    return ResponseEntity.noContent().build();
+  }
+
   @GetMapping("/{id}/respostas")
   @Operation(summary = "Listar respostas dos estudantes da IES")
   public RespostasFuncionarioResponse respostas(
