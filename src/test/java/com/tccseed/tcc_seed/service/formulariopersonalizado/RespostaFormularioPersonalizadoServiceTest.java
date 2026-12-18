@@ -17,6 +17,7 @@ import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.ItemRespostaR
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.RespostaRequest;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.FormularioPersonalizado;
+import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import com.tccseed.tcc_seed.domain.entity.Ies;
 import com.tccseed.tcc_seed.domain.entity.PerguntaFormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.RespostaFormularioPersonalizado;
@@ -302,6 +303,49 @@ class RespostaFormularioPersonalizadoServiceTest {
     InOrder ordem = inOrder(auditoriaService, respostaRepository);
     ordem.verify(auditoriaService).identificarUsuario(estudante);
     ordem.verify(respostaRepository).delete(resposta);
+  }
+
+  @Test
+  void funcionarioApagaTodasAsRespostasDoFormularioDaPropriaIes() {
+    Funcionario funcionario = funcionarioDaIes();
+    when(formularioRepository.findForAccess(22L, 9L)).thenReturn(Optional.of(formulario));
+
+    service.apagarRespostas(22L, TOKEN);
+
+    InOrder ordem = inOrder(auditoriaService, respostaRepository);
+    ordem.verify(auditoriaService).identificarUsuario(funcionario);
+    ordem.verify(respostaRepository).deleteAllByFormularioId(22L);
+  }
+
+  @Test
+  void naoApagaRespostasDeFormularioDeOutraIes() {
+    funcionarioDaIes();
+    when(formularioRepository.findForAccess(22L, 9L)).thenReturn(Optional.empty());
+
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.apagarRespostas(22L, TOKEN));
+
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+    verify(respostaRepository, never()).deleteAllByFormularioId(any());
+  }
+
+  @Test
+  void estudanteNaoApagaRespostasDoFormulario() {
+    when(funcionarioRepository.findByToken(UUID.fromString(TOKEN))).thenReturn(Optional.empty());
+
+    ResponseStatusException exception =
+        assertThrows(ResponseStatusException.class, () -> service.apagarRespostas(22L, TOKEN));
+
+    assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+    verify(respostaRepository, never()).deleteAllByFormularioId(any());
+  }
+
+  private Funcionario funcionarioDaIes() {
+    Funcionario funcionario = new Funcionario();
+    funcionario.setId(5L);
+    funcionario.setIes(formulario.getIes());
+    when(funcionarioRepository.findByToken(UUID.fromString(TOKEN))).thenReturn(Optional.of(funcionario));
+    return funcionario;
   }
 
   @Test

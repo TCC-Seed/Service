@@ -2,6 +2,7 @@ package com.tccseed.tcc_seed.repository;
 
 import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,12 @@ public interface FuncionarioRepository extends JpaRepository<Funcionario, Long> 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select f from Funcionario f where f.token = :token")
   Optional<Funcionario> findByTokenForUpdate(@Param("token") UUID token);
+
+  @Query(
+      "select new com.tccseed.tcc_seed.repository.DestinatarioDeEmail(f.email, f.nome) from Funcionario f"
+          + " where f.ies.id in :iesIds and f.id <> :autorId order by f.id")
+  List<DestinatarioDeEmail> findDestinatariosByIesIds(
+      @Param("iesIds") Collection<Long> iesIds, @Param("autorId") Long autorId);
 
   @Query("select f.ies.id from Funcionario f where f.token = :token")
   Optional<Long> findIesIdByToken(@Param("token") UUID token);

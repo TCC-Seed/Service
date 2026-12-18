@@ -7,6 +7,7 @@ import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.RespostaReque
 import com.tccseed.tcc_seed.controller.formulariopersonalizado.dto.RespostaResponse;
 import com.tccseed.tcc_seed.domain.entity.Estudante;
 import com.tccseed.tcc_seed.domain.entity.FormularioPersonalizado;
+import com.tccseed.tcc_seed.domain.entity.Funcionario;
 import com.tccseed.tcc_seed.domain.entity.ItemRespostaFormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.RespostaFormularioPersonalizado;
 import com.tccseed.tcc_seed.domain.entity.id.ItemRespostaFormularioPersonalizadoId;
@@ -103,6 +104,16 @@ public class RespostaFormularioPersonalizadoService {
             .findOwned(respostaId, formularioId, estudante.getId())
             .orElseThrow(() -> naoEncontrado("Resposta não encontrada."));
     respostaRepository.delete(resposta);
+  }
+
+  public void apagarRespostas(Long formularioId, String token) {
+    Funcionario funcionario =
+        funcionarioRepository
+            .findByToken(token(token))
+            .orElseThrow(() -> naoEncontrado("Funcionário não encontrado."));
+    auditoriaService.identificarUsuario(funcionario);
+    formulario(formularioId, funcionario.getIes().getId());
+    respostaRepository.deleteAllByFormularioId(formularioId);
   }
 
   @Transactional(readOnly = true)
